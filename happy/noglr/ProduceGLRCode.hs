@@ -1,11 +1,10 @@
 -- Stand-in for happy's GLR backend.
 --
--- happy's LALR path is all the bootstrap needs: GHC 4.08.2's Parser.y and
--- ParseIface.y are ordinary LALR grammars, and `--glr` is never used. The real
--- ProduceGLRCode.lhs does not compile under mhs (see notes/phase2/FINDINGS.md,
--- "open questions": mhs resolves an `fmap` at the function functor rather than
--- at Maybe), and rather than patch happy's source for a feature we do not use,
--- this module shadows it on the include path.
+-- happy's LALR path is all the bootstrap needs: every grammar the chain feeds
+-- it is an ordinary LALR grammar, and `--glr` is never used. The real
+-- ProduceGLRCode.lhs does not compile under mhs, and rather than patch happy's
+-- source for a feature we do not use, this module shadows it on the include
+-- path (DECISIONS.md D13).
 --
 -- Same interface, same types; the one entry point refuses at run time. A
 -- happy built this way is correct for every grammar that does not pass --glr,

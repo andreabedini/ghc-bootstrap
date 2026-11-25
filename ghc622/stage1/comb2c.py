@@ -2,14 +2,14 @@
 """Turn a mhs .comb file into the C file `mhs -o x.c` would have written.
 
 `mhs -o out.c` = "#include \"mhsffi.h\"" ++ makeCArray outData ++ makeFFI ...,
-and `mhs -o out.comb` writes exactly the same outData (MicroHs/src/MicroHs/
-Main.hs:391 vs 404-410, MakeCArray.hs). So the byte array below is identical to
+and `mhs -o out.comb` writes exactly the same outData (MicroHs's
+src/MicroHs/Main.hs and MakeCArray.hs). So the byte array below is identical to
 what the .c route emits; only the FFI table has to be supplied, and for this
 program it is four entries (ffi.c) -- every other name the closure imports is
-already in the runtime's own ffi_table (eval.c:7861).
+already in the runtime's own ffi_table (eval.c).
 
-Why not just run `mhs -o ghc.c`: it needs ~13 min in one process and the
-sandbox kills a foreground command at 10. The .comb comes out at 9 min.
+Why not just run `mhs -o ghc.c`: it took about 13 min, against 9 min for the
+.comb.
 
   python3 comb2c.py ghc.comb ghc-data.c
 """

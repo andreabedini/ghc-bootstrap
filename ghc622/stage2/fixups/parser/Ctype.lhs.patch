@@ -1,8 +1,7 @@
 parser/Ctype.lhs for the stage-1 compiler: every non-ASCII character in the
   table's comments spelled \xNN. Stage 1 reads source through a text handle,
-  which decodes UTF-8 on the MicroHs runtime and fails here
-  (build/ghc622-stage2/LOG.md, item 1). Comments only. Applied by
-  tools/make-fixups.sh to the tarball's file, which stage 2 compiles;
+  which decodes UTF-8 on the MicroHs runtime and fails here. Comments only.
+  Applied by tools/make-fixups.sh to the tarball's file, which stage 2 compiles;
   stages 3-5 compile the file unchanged.
 
 --- a/parser/Ctype.lhs

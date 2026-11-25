@@ -3,7 +3,7 @@ absCSyn/PprAbsC.lhs obtains the bit pattern of a Float or Double literal
 by writing it into an unboxed ST array and reading it back as Int
 (castSTUArray on GHC >= 504, MutableByteArray before). MicroHs has
 neither; GhcCompat.castFloatToInt / castDoubleToInts do the same bit cast
-through Data.Float/Data.Double. Same as 4.08.2's patch 0017.
+through Data.Float/Data.Double.
 
 --- a/ghc/compiler/absCSyn/PprAbsC.lhs
 +++ b/ghc/compiler/absCSyn/PprAbsC.lhs
@@ -45,7 +45,7 @@ through Data.Float/Data.Double. Same as 4.08.2's patch 0017.
 +-- The original wrote the float into an unboxed array and read the bits back
 +-- as an Int (through castSTUArray, or GHC 4's MutableByteArray). MicroHs has
 +-- neither; GhcCompat.castFloatToInt / castDoubleToInts do the same bit cast
-+-- through Data.Float/Data.Double (4.08.2 patch 0017).
++-- through Data.Float/Data.Double.
  
  -- floats are always 1 word
  floatToWord :: CAddrMode -> CAddrMode

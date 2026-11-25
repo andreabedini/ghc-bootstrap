@@ -6,8 +6,7 @@
 #
 #   sh ghc622/tools/fix-generated-parsers.sh <file>...
 #
-# Three rewrites, each a 2020s template habit that a 2004 compiler rejects
-# (build/ghc622-stage2/LOG.md, fixes 2 and 3 and the 2026-09-15 resume):
+# Three rewrites, each a 2020s template habit that a 2004 compiler rejects:
 #  1. `{-# OPTIONS_GHC -w #-}` -> `{-# OPTIONS -w #-}`: 6.2.2's matchOptions
 #     matches the prefix OPTIONS and reads `_GHC` as a flag.
 #  2. drop `import Control.Applicative(Applicative(..))` and

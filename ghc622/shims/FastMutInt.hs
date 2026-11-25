@@ -1,4 +1,4 @@
--- GHC 6.0's FastMutInt is one machine word in a MutableByteArray#, poked with
+-- GHC 6.2.2's FastMutInt is one machine word in a MutableByteArray#, poked with
 -- readIntArray#/writeIntArray#. MicroHs has neither; an IORef Int is the same
 -- abstraction without the primops (cf. D20: reimplement, don't emulate).
 module FastMutInt(

@@ -268,7 +268,7 @@ portable Haskell, the wire format is the pristine one.
 
 ## D21 — GHC-only syntax is removed by mechanical patches that never cross a line
 
-`SLIT`, `'c'#`, `_scc_`, `do { ;`, doubled commas, `f.g` and the rest are
+`SLIT`, `_scc_`, doubled commas, `f.g` and the rest are
 removed by mechanical patches; the
 [ghc622 README](ghc622/README.md) lists them by cause. Rule for any such
 patch: a pattern that deletes text must never match a newline. Deleting a
@@ -278,22 +278,14 @@ than failing to apply. Read each patch as a diff for that reason.
 
 ---
 
-## D22 — mhs compiles GHC in dependency order, and duplicate import items are patched out
+## D22 — mhs compiles GHC in dependency order
 
-**Order.** `ghc622/tools/build-order.py` computes the dependency order, as
+`ghc622/tools/build-order.py` computes the dependency order, as
 GHC's `mkdependHS` does, and mhs compiles one module at a time in that order,
 sharing its `-C` cache. Asked for `Main` alone, mhs walks the graph itself,
 and in a tree with 31 boot modules a module bound to its `.hs-boot` early is
 never promoted to the real module, so a later import of it sees no data
 constructors.
-
-**Duplicate items.** GHC tolerated a name listed twice in one import list
-(`WorkerInfo(..), …, WorkerInfo`); mhs rejects it and reports the name as
-"not exported". Patch 0012 deletes the second occurrence. MicroHs 0.17.0.0
-accepts duplicates (D58); the patch stays until the series is pruned.
-
-When an error names something that demonstrably is exported, read the
-offending line before building a theory about module resolution.
 
 ---
 
@@ -311,17 +303,12 @@ SOURCE-import one another for the same reason.
 
 ## D24 — Lazy IO is where MicroHs's semantics differ from GHC's
 
-Two of GHC's uses of lazy IO behave differently on the MicroHs runtime, and
-both are fixed so that they are correct under either semantics:
-
-- `fixIO` is defined once in `GhcCompat` with an `IORef` and
-  `unsafeInterleaveIO`. The obvious `fixIO k = fix (\ ~m -> m >>= k)` loops,
-  and `TcRnTypes.fixM` uses `fixIO` for every recursive binding group.
-- `UniqSupply.mk_supply#` was a CAF of type `IO UniqSupply`. GHC's
-  `unsafeInterleaveIO` re-runs it at each node of the supply tree; MicroHs
-  memoised it, so every node got the same unique. Patch 0006 gives it a
-  parameter, so each occurrence is a distinct application. MicroHs 0.17.0.0
-  re-runs it (D58); the patch stays.
+`fixIO` is defined once in `GhcCompat` with an `IORef` and
+`unsafeInterleaveIO`. The obvious `fixIO k = fix (\ ~m -> m >>= k)` loops,
+and `TcRnTypes.fixM` uses `fixIO` for every recursive binding group.
+`UniqSupply.mk_supply#` is a CAF of type `IO UniqSupply` that relies on
+`unsafeInterleaveIO` re-running it at each node of the supply tree, which
+MicroHs 0.17.0.0 does, as GHC does.
 
 Anywhere a program relies on `unsafeInterleaveIO` or `unsafePerformIO`
 re-executing is a place to check first.
@@ -403,10 +390,9 @@ arithmetic that GHC wraps. Each case is handled where it arises:
 
 | gap | where it bites | fix |
 |---|---|---|
-| `+ - *` on `Int` raise with `WANT_OVERFLOW 1` | CSE's `hash_expr` wraps on purpose | the runtime is built with `WANT_OVERFLOW 0` (`ghc622/nix/stage1.nix`) |
-| `fromInteger` into `Int8/16/32` is checked | `Binary Integer`'s sign byte, `Literal`'s `narrow*Lit` | wrapped by hand (patch 0026) |
-| `negate`/`abs` of `minBound` raise, whatever `WANT_OVERFLOW` says | `hashExpr` | test for `minBound` first (0026) |
-| no `hFileSize` | `readBinMem` | read the file whole by its path (0026) |
+| `+ - *` and `negate` on `Int` raise with `WANT_OVERFLOW 1` | CSE's `hash_expr` wraps on purpose, and `hashExpr` takes `abs` of the result | the runtime is built with `WANT_OVERFLOW 0` (`ghc622/nix/stage1.nix`) |
+| `fromInteger` into `Int8/16/32` is checked | `Binary`'s `Int8/16/32` instances, `Literal`'s `narrow*Lit` | wrapped by hand (patch 0026) |
+| no `hGetArray` | `readBinMem` | read the file whole by its path (0026) |
 | the pre-5.01 catch-all handler (D17) swallows `ExitException` | every clean exit | the `>= 501` branch under `__MHS__` (0026) |
 | a text handle decodes UTF-8 | `GetImports` on the Latin-1 `Ctype.lhs` | `readBinaryFile` (0026) |
 
@@ -785,7 +771,7 @@ patch: the Hugs-derived compiler reaches the fixed point and reproduces the
 shipped `generated/mhs.c` (D1). On it, the 6.2.2 fixed point holds
 (D51), and `nix-build -A ghc914` builds the whole chain to GHC
 9.14.1 with no change above 6.2.2. `mhs/bootstrap-seed.sh` and the `build/`
-scripts run on 0.16.8.0, with `mhs/patches/0001`.
+scripts use the same release, from `MicroHs-0.17.0.0.tar.gz`.
 
 0.17.0.0 rejects a second instance of the same class and type, so the
 `FastString` shims define no `Show` instance (D20). Its stage 1 compiles
@@ -800,14 +786,17 @@ come from stage 1.
 
 | 0.17.0.0 | Items (GHC 6.2.2 patch) |
 |---|---|
-| fixed | an empty statement after `do {` (0010); trailing commas (0011, part); `f.g` (0015); `f :: T = e`, on one line or with `= e` on the next (0022); an import item listed twice (0012); `T(..)` importing field selectors exported by name (0013); mhs's own `MachDeps.h` shadowing an `-I` directory (0003); `hFileSize` (0026, part); `negate`/`abs` of `minBound`, which follow `WANT_OVERFLOW` (0026, part); `unsafeInterleaveIO` in a CAF, which re-runs (0006); `'x'#` (0007) |
+| fixed, patch dropped | an empty statement after `do {` (0010); `f :: T = e`, on one line or with `= e` on the next (0022); an import item listed twice (0012); `T(..)` importing field selectors exported by name (0013); mhs's own `MachDeps.h` shadowing an `-I` directory (0003); `'x'#` (0007) |
+| fixed, hunk dropped | `unsafeInterleaveIO` in a CAF, which re-runs (0006); `negate`/`abs` of `minBound`, which follow `WANT_OVERFLOW` (0026) |
+| fixed, patch kept | `hFileSize`: `readBinMem` also needs `hGetArray`, which MicroHs lacks (0026); trailing commas: 0011's sites are all doubled commas |
 | in part | `"abc"#` is a ByteString literal, not an `Addr#` (0002, 0005) |
-| not fixed | unlit with trailing whitespace (0001); `_scc_` (0009); doubled commas (0011; GHC 9.14.1 rejects them too); safety after the entity string and `foreign label` (0017); `fromInteger` into Int8/16/32 still traps (0026, part) |
+| not fixed | unlit with trailing whitespace (0001); `_scc_` (0009); doubled commas (0011; GHC 9.14.1 rejects them too); `f.g`, which the lexer still reads as a field selection (0015); safety after the entity string, which also keeps `genSymZh` behind `GhcCompat` (0006), and `foreign label` (0017); `fromInteger` into Int8/16/32 still traps (0026) |
 | worse | a Latin-1 byte in text input raises `hGetContents: surrogate` (0.16.8.0 decoded it wrongly without a word) |
 | not mhs bugs | a hand-written `Typeable` instance (0021) and an import of a name that is not exported: GHC 9.14.1 rejects both |
 
-The 6.2.2 patch series keeps every patch: each removes a GHC-ism or works
-around a semantic difference, so each is still correct under 0.17.0.0.
+Each remaining patch removes a GHC-ism or works around a semantic difference
+that 0.17.0.0 still has; stage 1 is the test, since it is the only stage the
+patches reach.
 Dropping the ones 0.17.0.0 makes unnecessary is a separate change. Text
 input that is not UTF-8 fails under 0.17.0.0. Of the chain's inputs, only
 6.2.2's `parser/Ctype.lhs` (transcoded by patch 0008) and two ObjectIO

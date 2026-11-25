@@ -1,5 +1,5 @@
 -- Haskell 98's IO module (ghc622/shims-h98/IO.hs re-exports MicroHs's
--- System.IO), plus what GHC 6.0's Binary.hs uses and MicroHs's System.IO lacks.
+-- System.IO), plus what GHC 6.2.2's Binary.hs uses and MicroHs's System.IO lacks.
 -- System.IO.Error is listed by name rather than re-exported as a module:
 -- mhs ignores `hiding` on a `module M` export, and its IOErrorType
 -- constructor Interrupted (which Haskell 98's IO never exposed) would
@@ -33,10 +33,10 @@ hIsEOF :: Handle -> IO Bool
 hIsEOF h = (hLookAhead h >> return False) `catchIOError` \ e ->
   if isEOFError e then return True else ioError e
 
--- MicroHs handles cannot seek or report a size. Binary.hs only needs these
--- for its file-backed BinIO handles and for readBinMem, i.e. when interface
--- files are actually read or written, which compiling the compiler does not
--- exercise. Running it would need a seek/size primitive in MicroHs.
+-- MicroHs's System.IO has neither. Binary.hs uses hSeek for its file-backed
+-- BinIO handles, which the compiler never creates, and hFileSize in
+-- readBinMem's original branch, which patch 0026 replaces under __MHS__.
+-- StringBuffer.lhs's use is shadowed by ghc622/shims/StringBuffer.hs.
 hSeek :: Handle -> SeekMode -> Integer -> IO ()
 hSeek _ _ _ = ioError (userError "hSeek: MicroHs handles cannot seek")
 

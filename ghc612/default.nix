@@ -51,7 +51,7 @@ stdenv.mkDerivation {
     # includes/Rts.h has `#if __GNUC__ > 4` blocks for a gcc that did not exist
     # in 2010; one defines macros as `#pragma GCC visibility ...`, which no
     # cpp accepts. Take the branch every 2010 gcc took.
-    sed -i 's/^#if __GNUC__ > 4$/#if 0 \/* was: __GNUC__ > 4; untested in 2010 (nix\/ghc612) *\//' includes/Rts.h
+    sed -i 's/^#if __GNUC__ > 4$/#if 0 \/* was: __GNUC__ > 4; untested in 2010 (ghc612\/default.nix) *\//' includes/Rts.h
     grep -c 'was: __GNUC__ > 4' includes/Rts.h | grep -qx 2
     cat > mk/build.mk <<'EOF'
     GhcUnregisterised = ${if registerised then "NO" else "YES"}

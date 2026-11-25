@@ -1,9 +1,8 @@
 GHC 6.2.2 -- mhs: parser/Ctype.lhs comments transcoded Latin-1 -> UTF-8
 Ctype.lhs's character-class table has each Latin-1 character in a comment,
-as a raw Latin-1 byte. MicroHs reads source as UTF-8 and rejects the
+as a raw Latin-1 byte. MicroHs reads source as UTF-8 and fails on the
 invalid sequences. The comments are transcoded; the code is unchanged
-(the characters themselves are written as '\161' escapes). Same as 4.08.2's
-patch 0008.
+(the characters themselves are written as '\161' escapes).
 
 --- a/ghc/compiler/parser/Ctype.lhs
 +++ b/ghc/compiler/parser/Ctype.lhs

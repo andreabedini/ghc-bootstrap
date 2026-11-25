@@ -1,8 +1,8 @@
 -- hslibs' IOExts: mutable references, unsafePerformIO, trace, and the two
--- lazy-IO operations TcMonad uses to tie its knot.
+-- lazy-IO operations TcRnTypes.fixM uses to tie its knot.
 module IOExts(module Data.IORef, unsafePerformIO, unsafeInterleaveIO,
               fixIO, trace,
-              -- hslibs additions GHC 6.0's Binary.hs relies on
+              -- hslibs additions GHC 6.2.2's Binary.hs relies on
               IOModeEx(..), openFileEx) where
 import Data.IORef
 import System.IO(Handle, IOMode, openBinaryFile, openFile)

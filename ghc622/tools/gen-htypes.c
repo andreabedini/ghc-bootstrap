@@ -1,11 +1,11 @@
 /* Reproduce configure's FPTOOLS_CHECK_HTYPE probes (aclocal.m4:726-822) and
  * print the #defines they should have produced.
  *
- * The 6.2.2 configure run in build/rts622 left every HTYPE_* as "#undef"
- * because the probe program it compiles has a K&R `main() {...}` with no
- * return type, which gcc >= 14 rejects outright -- the same 2026-toolchain
- * class as the pre-C99 probes in DECISIONS.md D31/D40. libraries/base needs
- * them: Foreign/Storable.hs:178 uses HTYPE_INT, Foreign/C/Types.hs and
+ * 6.2.2's configure leaves every HTYPE_* as "#undef" because the probe
+ * program it compiles has a K&R `main() {...}` with no return type, which
+ * gcc >= 14 rejects outright -- the same class as the pre-C99 probes in
+ * DECISIONS.md D31. libraries/base needs them: Foreign/Storable.hs uses
+ * HTYPE_INT, Foreign/C/Types.hs and
  * System/Posix/Types.hs use one per C type.
  *
  * The logic below is the macro's, verbatim: an arithmetic type that survives
@@ -44,7 +44,7 @@
 int main(void)
 {
   printf("\n/* Haskell types for the C types, as FPTOOLS_CHECK_HTYPE would\n"
-         "   have defined them; see build/ghc622-mhs/gen-htypes.c. */\n");
+         "   have defined them; see ghc622/tools/gen-htypes.c. */\n");
   HTYPE(char,               "CHAR");
   HTYPE(signed char,        "SIGNED_CHAR");
   HTYPE(unsigned char,      "UNSIGNED_CHAR");

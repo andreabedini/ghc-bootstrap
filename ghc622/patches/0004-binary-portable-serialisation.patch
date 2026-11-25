@@ -1,5 +1,5 @@
 GHC 6.2.2 -- mhs: utils/Binary.hs without ByteArray#, S#/J# and :%, same bytes
-Binary (interface-file serialisation) was written against hslibs'
+Binary (interface-file serialisation) is written against hslibs'
 MutableByteArray primitives (newCharArray, readWord8Array, hPutBufBAFull),
 GHC's Integer constructors S#/J# (a ByteArray# of limbs), the open Ratio
 constructor :% and the old closed IOError type. MicroHs has none of these.
@@ -11,11 +11,9 @@ as well as by itself. So a FastString dictionary entry is the Int length
 followed by the Latin-1 bytes (the shim FastString is an interned String),
 and an Integer is tag 0 + Int when it fits a machine Int, else tag 1 +
 GMP's signed limb count + size in bytes + the little-endian 64-bit limbs,
-computed by arithmetic from MicroHs's Integer. An earlier version of this
-patch wrote the String's list encoding and a sign byte + base-256 limb
-list, on the grounds that only the same code read them back; a pristine
-stage 2 read the list's tag bytes as a length and asked the RTS for 2^56
-bytes (build/ghc622-stage2/LOG.md, 2026-09-16).
+computed by arithmetic from MicroHs's Integer. Any other encoding breaks
+stage 2: a pristine reader takes the first 8 bytes of an entry as its
+length.
 
 --- a/ghc/compiler/utils/Binary.hs
 +++ b/ghc/compiler/utils/Binary.hs
@@ -30,7 +28,7 @@ bytes (build/ghc622-stage2/LOG.md, 2026-09-16).
  
     getBinFileWithDict,	-- :: Binary a => FilePath -> IO a
     putBinFileWithDict,	-- :: Binary a => FilePath -> Module -> a -> IO ()
-@@ -71,16 +67,14 @@
+@@ -68,16 +64,14 @@
  import Char
  import Monad
  import Exception
@@ -53,7 +51,7 @@ bytes (build/ghc622-stage2/LOG.md, 2026-09-16).
  import IOExts			( openFileEx, IOModeEx(..) )
  #else
  import Data.Array.IO
-@@ -114,25 +108,33 @@
+@@ -111,25 +105,33 @@
  #endif
  
  #if __GLASGOW_HASKELL__ < 503
@@ -66,7 +64,7 @@ bytes (build/ghc622-stage2/LOG.md, 2026-09-16).
 -#endif
 -hPutArray h arr sz   = hPutBufBAFull h arr sz
 -hGetArray h sz       = hGetBufBAFull h sz
-+-- The 4.08 build used hslibs' MutableByteArray with newCharArray /
++-- The original's branch here uses hslibs' MutableByteArray with newCharArray /
 +-- readWord8Array / writeWord8Array and hPutBufBAFull / hGetBufBAFull. MicroHs
 +-- has none of those; its Data.Array.Byte is the same abstraction in ST, and
 +-- the file transfers are byte loops (cf. D20: reimplement, don't emulate).
@@ -103,7 +101,7 @@ bytes (build/ghc622-stage2/LOG.md, 2026-09-16).
  
  #ifndef SIZEOF_HSINT
  #define SIZEOF_HSINT  INT_SIZE_IN_BYTES
-@@ -497,81 +499,48 @@
+@@ -494,81 +496,48 @@
                               _ -> do b <- get bh ; return (Right b)
  
  #ifdef __GLASGOW_HASKELL__
@@ -224,7 +222,7 @@ bytes (build/ghc622-stage2/LOG.md, 2026-09-16).
  #endif
  
  instance Binary (Bin a) where
-@@ -674,10 +643,16 @@
+@@ -671,10 +640,16 @@
  constructDictionary :: Int -> UniqFM (Int,FastString) -> Dictionary
  constructDictionary j fm = array (0,j-1) (eltsUFM fm)
  
@@ -245,7 +243,7 @@ bytes (build/ghc622-stage2/LOG.md, 2026-09-16).
  	-- Note: the length of the FastString is *not* the same as
  	-- the size of the ByteArray: the latter is rounded up to a
  	-- multiple of the word size.
-@@ -690,12 +665,12 @@
+@@ -687,12 +662,12 @@
    return $! (mkFastSubStringBA# arr off l)
  -}
  getFS bh = do
@@ -262,7 +260,7 @@ bytes (build/ghc622-stage2/LOG.md, 2026-09-16).
      case getUserData bh of { (_, j_r, out_r, dict) -> do
      out <- readIORef out_r
      let uniq = getUnique f
-@@ -707,7 +682,6 @@
+@@ -704,7 +679,6 @@
  	   writeIORef j_r (j+1)
  	   writeIORef out_r (addToUFM out uniq (j,f))
      }

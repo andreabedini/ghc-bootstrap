@@ -19,6 +19,7 @@ logging must not schedule a five-hour rebuild.
     python3 build/mk/gen-deps.py > build/mk/deps.mk      (needs GHC_BOOTSTRAP_ROOT)
 """
 import importlib.util, os, re, subprocess, sys
+sys.dont_write_bytecode = True   # no __pycache__ in ghc622/tools, a Nix input
 
 R = os.environ["GHC_BOOTSTRAP_ROOT"]
 M1 = R + "/build/ghc622-mhs"; S2 = R + "/build/ghc622-stage2"; G2 = R + "/ghc622/stage2"

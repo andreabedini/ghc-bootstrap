@@ -1,14 +1,13 @@
 GHC 6.2.2 -- mhs: SLIT/FSLIT over boxed String; Pretty's LitString path
 HsVersions.h defines SLIT(x) and FSLIT(x) as unboxed string literals
-("..."#), a GHC-only syntax MicroHs does not lex; 2,000+ uses across the
-compiler. Redefined over the boxed String: FSLIT is a FastString either
-way and LitString is a FastString in the shim (ghc622/shims,
-utils/FastString). HsVersions.h also hides Semigroup's (<>) and (<$>) from
-the Prelude -- Pretty/Outputable/TcHsSyn define their own -- and imports
-GhcCompat (common/shims) for the handful of helpers the other patches use.
-utils/Pretty.lhs loses the Addr#-based LStr/ptext/hPutLitString fast path
-that only existed to serve the unboxed literals; ptext is now ftext.
-Same concern as 4.08.2's patch 0002 (DECISIONS.md D45).
+("..."#), which MicroHs does not read as an Addr#; about 2,350 uses across
+the compiler. Redefined over the boxed String: FSLIT is a FastString either
+way and LitString is a FastString in the shim (ghc622/shims/FastString.hs).
+HsVersions.h also hides Semigroup's (<>) and (<$>) from the Prelude --
+Pretty/Outputable/TcHsSyn define their own -- and imports GhcCompat
+(ghc622/shims-ghc) for the helpers the other patches use. utils/Pretty.lhs
+loses the Addr#-based LStr/ptext/hPutLitString fast path that only existed
+to serve the unboxed literals; ptext is now ftext (DECISIONS.md D45).
 
 --- a/ghc/compiler/HsVersions.h
 +++ b/ghc/compiler/HsVersions.h
@@ -18,7 +17,7 @@ Same concern as 4.08.2's patch 0002 (DECISIONS.md D45).
  
 -#define SLIT(x)	 (FastString.mkLitString# (x#))
 -#define FSLIT(x) (FastString.mkFastString# (x#))
-+-- GHC 6.0 predates Semigroup, and defines its own (<>) for pretty-printing
++-- GHC 6.2.2 predates Semigroup, and defines its own (<>) for pretty-printing
 +-- documents (Pretty/Outputable). Modern base exports Semigroup's (<>) from the
 +-- Prelude, which makes every use in the compiler ambiguous. An explicit
 +-- Prelude import suppresses the implicit one, so this hides just that name.
@@ -76,7 +75,7 @@ Same concern as 4.08.2's patch 0002 (DECISIONS.md D45).
  text  s = case length   s of {IBOX(sl) -> textBeside_ (Str s)  sl Empty}
  ftext s = case lengthFS s of {IBOX(sl) -> textBeside_ (PStr s) sl Empty}
 -ptext (Ptr s) = case strLength (Ptr s) of {IBOX(sl) -> textBeside_ (LStr s sl) sl Empty}
-+-- GHC 6.0's ptext takes a LitString: an Addr# to a NUL-terminated C string,
++-- GHC 6.2.2's ptext takes a LitString: an Addr# to a NUL-terminated C string,
 +-- produced by SLIT's unboxed literal. With SLIT redefined over a boxed String
 +-- (HsVersions.h) LitString is a FastString in the shim, so this is ftext.
 +ptext s = ftext s

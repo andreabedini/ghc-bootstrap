@@ -2,10 +2,9 @@ GHC 6.2.2 -- mhs: _scc_ cost-centre annotations dropped
 `_scc_ "name" expr` is GHC's profiling annotation syntax; MicroHs does not
 parse it, and with no profiling it is the identity anyway. Every
 occurrence in the compiler goes: HscMain, SimplCore, OccurAnal, CodeOutput,
-MkIface, StgLint, SimplStg, PprAbsC, Digraph, AsmCodeGen. Same as 4.08.2's
-patch 0009. Note: in HscMain several of these lines also began with the
-`;` that patch 0010 removes elsewhere; where the two coincide on one line
-the whole edit is here.
+MkIface, StgLint, SimplStg, PprAbsC, Digraph, AsmCodeGen. In HscMain
+several of these lines also begin with a `;` after `do {`, which goes with
+them.
 
 --- a/ghc/compiler/absCSyn/PprAbsC.lhs
 +++ b/ghc/compiler/absCSyn/PprAbsC.lhs

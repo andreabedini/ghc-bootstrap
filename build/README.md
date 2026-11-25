@@ -2,7 +2,8 @@
 
 The GHC 6.2.2 chain without Nix: a Makefile and the scripts it runs. The Nix
 build ([`ghc622/`](../ghc622/README.md)) reads none of it. It runs on MicroHs
-0.16.8.0 (`MicroHs/bin/mhs`, see [`SOURCES.md`](../SOURCES.md#microhs)).
+0.17.0.0 (`MicroHs/bin/mhs`, see [`SOURCES.md`](../SOURCES.md#microhs)), the
+release the Nix chain uses.
 
 Only the scripts and the tables they read are tracked. The trees, objects
 and binaries the scripts produce (`ghc-6.2.2-run1/ghc`, `ghc622-mhs/ghc`,

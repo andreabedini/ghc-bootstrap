@@ -1,5 +1,6 @@
--- GHC 4.08's boxed address type. Addr# is a real Ptr (see GlaExts), so these
--- can point at genuine memory rather than being a placeholder.
+-- The boxed address type of GHC's pre-hierarchical PrelAddr. Addr# is a real
+-- Ptr (see GlaExts), so these can point at genuine memory rather than being a
+-- placeholder.
 module PrelAddr(Addr(..), Word(..), intToWord, wordToInt, nullAddr) where
 import GlaExts(Addr#)
 import Data.Word(Word)

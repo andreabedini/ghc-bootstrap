@@ -1,10 +1,10 @@
 GHC 6.2.2 -- mhs: `f.g` spaced to `f . g`
-MicroHs lexes `a.b` with no spaces as a record-dot field selection
-(OverloadedRecordDot), so a composition written `not.isTyVar` becomes
-"Cannot satisfy constraint: HasField". Every such composition is spaced.
-A few of the sites are in comments or in JavaGen's emitted Java text
-(`x_inst.x`); the textual substitution was applied uniformly and the
-results kept. Same as 4.08.2's patches 0014 and 0016.
+MicroHs lexes a `.` followed by a lowercase letter as a record-dot field
+selection (OverloadedRecordDot), so a composition written `not.isTyVar`
+becomes "no instance for (HasField ...)". Every such composition is
+spaced. A few of the sites are in comments or in JavaGen's emitted Java
+text (`x_inst.x`); the textual substitution was applied uniformly and the
+results kept.
 
 --- a/ghc/compiler/absCSyn/PprAbsC.lhs
 +++ b/ghc/compiler/absCSyn/PprAbsC.lhs

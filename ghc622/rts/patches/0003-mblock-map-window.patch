@@ -10,7 +10,7 @@
 + * grows from its end) and below the mmap area (0x7f...).  With HEAP_BASE 0
 + * the first megablock came from an unhinted mmap and inherited ASLR's
 + * random low 32 bits, which the mblock map below then confused with the
-+ * executable's static closures (build/rts622/FINDINGS.md section 6). */
++ * executable's static closures (DECISIONS.md D50). */
 +#define HEAP_BASE 0x500000000L
 +
  #else

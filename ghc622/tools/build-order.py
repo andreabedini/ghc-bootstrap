@@ -14,11 +14,9 @@ entirely: every module is already built when its dependents are compiled.
 `import {-# SOURCE #-} M` edges are dropped -- that is exactly what they are
 for -- which is what makes the remaining graph acyclic.
 
-    ghc622/tools/build-order.py [tree] > notes/phase2/build-order.txt
+    ghc622/tools/build-order.py <tree> > build-order.txt
 """
 import re, sys, os, importlib.util
-
-R = os.environ.get("GHC_BOOTSTRAP_ROOT", "")
 
 
 def code_lines(path):
@@ -103,7 +101,7 @@ def order(deps):
 
 
 if __name__ == "__main__":
-    tree = sys.argv[1] if len(sys.argv) > 1 else R + "/build/ghc-4.08.2/ghc/compiler"
+    tree = sys.argv[1]
     deps, defined = scan(tree)
     o = order(deps)
     print("\n".join(o))

@@ -6,7 +6,7 @@ TcRnTypes TcRn, FlattenMonad Flatten, JavaGen LifterM, ByteCodeItbls
 State, the ilxGen test IIO) gets the two superclass instances, and its
 `fail` moves to MonadFail. In ByteCodeItbls the tuple pattern under >>=
 is taken apart with case, because mhs asks for MonadFail for a refutable
-lambda pattern. Same as 4.08.2's patch 0012.
+lambda pattern.
 
 --- a/ghc/compiler/codeGen/CgMonad.lhs
 +++ b/ghc/compiler/codeGen/CgMonad.lhs
@@ -14,7 +14,7 @@ lambda pattern. Same as 4.08.2's patch 0012.
  newtype FCode a = FCode (CgInfoDownwards -> CgState -> (a, CgState))
  type Code    = FCode ()
  
-+-- Modern base makes Applicative a superclass of Monad (4.08.2 patch 0012).
++-- Modern base makes Applicative a superclass of Monad.
 +instance Functor FCode where
 +  fmap f m = m >>= \ a -> return (f a)
 +instance Applicative FCode where
@@ -29,7 +29,7 @@ lambda pattern. Same as 4.08.2's patch 0012.
     | Splice TypecheckedHsExpr	-- These bindings are introduced by
  				-- the PendingSplices on a HsBracketOut
  
-+-- Modern base makes Applicative a superclass of Monad (4.08.2 patch 0012).
++-- Modern base makes Applicative a superclass of Monad.
 +instance Functor DsM where
 +  fmap f m = m >>= \ a -> return (f a)
 +instance Applicative DsM where
@@ -99,7 +99,7 @@ lambda pattern. Same as 4.08.2's patch 0012.
  			    )
  		}
  
-+-- Modern base makes Applicative a superclass of Monad (4.08.2 patch 0012).
++-- Modern base makes Applicative a superclass of Monad.
 +instance Functor LifterM where
 +  fmap f m = m >>= \ a -> return (f a)
 +instance Applicative LifterM where
@@ -114,7 +114,7 @@ lambda pattern. Same as 4.08.2's patch 0012.
  		      unFlatten :: (FlattenState -> (a, FlattenState))
  		    }
  
-+-- Modern base makes Applicative a superclass of Monad (4.08.2 patch 0012).
++-- Modern base makes Applicative a superclass of Monad.
 +instance Functor Flatten where
 +  fmap f m = m >>= \ a -> return (f a)
 +instance Applicative Flatten where
@@ -139,7 +139,7 @@ lambda pattern. Same as 4.08.2's patch 0012.
  failM :: TcRn m a
  failM = TcRn (\ env -> ioError (userError "TcRn failure"))
  
-+-- Modern base makes Applicative a superclass of Monad (4.08.2 patch 0012).
++-- Modern base makes Applicative a superclass of Monad.
 +instance Functor (TcRn m) where
 +  fmap f m = m >>= \ a -> return (f a)
 +instance Applicative (TcRn m) where

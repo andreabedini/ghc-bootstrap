@@ -72,7 +72,7 @@ The decisions behind them are [D45](../DECISIONS.md#d45--the-mhs-entry-point-is-
 | `rts/genapply-shim/` | the `Text.PrettyPrint` that `genapply` needs |
 | `hsboot/` | 31 `.hs-boot` files for the compiler's module cycles, converted by hand from GHC's `.hi-boot` files |
 | `shims/` | the ghc-on-mhs shims stage 1 needs on top of `common/shims`: `FastString`, `StringBuffer`, `Parsec`, ... |
-| `shims-ghc/` | shims for GHC's own internal modules (`PrelBase`, `GlaExts`, `GhcCompat`, ...) |
+| `shims-ghc/` | shims for GHC's own internal modules (`GlaExts`, `GhcCompat`, `PrelArr`, `PrelAddr`, `PrelForeign`) |
 | `shims-h98/` | the Haskell 98 modules (`List`, `IO`, `Monad`, ...) over MicroHs's library |
 | `stage1/` | what linking stage 1 needs: `comb2c.py` (mhs's combinator output as a C array), C stubs and FFI glue |
 | `stage2/` | per-module compiler flags (`flags.tsv`), the `Ctype.lhs` fix-up patch, and the `topdir` the stage-2 compiler runs with |
@@ -87,19 +87,20 @@ The shims are on the `-i` path in this order: `hsboot`, `shims`,
 
 ## The patch series
 
-`patches/` holds 25 patches (196 hunks in 102 files) against the pristine
+`patches/` holds 19 patches (152 hunks in 83 files) against the pristine
 tarball. Applied to a clean extraction, they reproduce the working tree. Almost all of it
 is the Haskell of 2004 meeting the Haskell mhs implements.
 
 | Group | Patches | What |
 |---|---|---|
-| Haskell that stopped being legal | 0002, 0005, 0007-0017, 0019-0022 | `SLIT`/`FSLIT` over boxed `String` (the macro that kept mhs off 6.x, [D45](../DECISIONS.md#d45--the-mhs-entry-point-is-ghc-622)); `Ctype.lhs` transcoded from Latin-1 (mhs's lexer wants UTF-8); `_scc_`; `do { ;`; double and trailing commas; duplicate and abstract import items; Functor/Applicative/MonadFail instances; `f.g` -> `f . g`; `(<>)` hidden; pre-addendum `foreign import`; unboxed literals; `f :: T = e` split; array indexing and pointer casts through `GhcCompat` |
+| Haskell that stopped being legal | 0002, 0005, 0006, 0008, 0009, 0011, 0014-0017, 0019-0021 | `SLIT`/`FSLIT` over boxed `String` (the macro that kept mhs off 6.x, [D45](../DECISIONS.md#d45--the-mhs-entry-point-is-ghc-622)); `Ctype.lhs` transcoded from Latin-1 (mhs's lexer wants UTF-8); `_scc_`; doubled commas; Functor/Applicative/MonadFail instances; `f.g` -> `f . g`; `(<>)` hidden; pre-addendum `foreign import`, and the unique counter behind one through `GhcCompat`; array indexing and pointer casts through `GhcCompat`; a hand-written `Typeable` instance |
 | Portable serialisation | 0004, 0018 | `Binary.hs` without `ByteArray#`; float bit-casts |
-| MicroHs runtime semantics | 0006, 0025, 0026 | the `mk_supply#` CAF (mhs memoises `unsafeInterleaveIO`); strict `!FastInt` in `SrcLoc` (a lazy `Int` under the shims); arithmetic that must wrap, `hFileSize`, `exitWith` (the gaps found in [D47](../DECISIONS.md#d47--on-the-microhs-runtime-stage-1-wraps-arithmetic-and-retries-without-strictness-analysis)); `GetImports` reading source as bytes |
-| Build plumbing | 0003, 0023 | the `MachDeps.h` include path; a `#error GHC >= 5.00` guard |
+| MicroHs runtime semantics | 0025, 0026 | strict `!FastInt` in `SrcLoc` (a lazy `Int` under the shims); narrowing that must wrap, `readBinMem` without `hGetArray`, `exitWith` (the gaps found in [D47](../DECISIONS.md#d47--on-the-microhs-runtime-stage-1-wraps-arithmetic-and-retries-without-strictness-analysis)); `GetImports` reading source as bytes |
+| Build plumbing | 0023 | a `#error GHC >= 5.00` guard |
 | mhs's stricter `unlit` | 0001 | trailing spaces on `\begin{code}`/`\end{code}` lines ([D16](../DECISIONS.md#d16--ghc-is-patched-for-mhss-stricter-unlit-not-mhs)) |
 
-The numbers skip 0024. Nothing needs to touch `typecheck/TcSplice.lhs`:
+The numbers are stable: 0003, 0007, 0010, 0012, 0013, 0022 and 0024 are
+unused. Nothing needs to touch `typecheck/TcSplice.lhs`:
 without GHCi nothing imports it, so mhs never reads it, and GHC's own Makefile
 and the stage-2 module list (`tools/make-order.py`) leave it out too.
 
@@ -126,7 +127,7 @@ sh ghc622/reproduce-6.2.2.sh            # -> build/repro-622/ghc, 3-4 minutes
 ```
 
 The script does the following:
-- applies the 25 patches;
+- applies the 19 patches;
 - runs GHC's own configure and `config.h` rule;
 - makes `DerivedConstants.h` from `mkDerivedConstants.c` with the
   unregisterised flags, and the `HTYPE_*` block;
@@ -178,7 +179,7 @@ These are the things I know are not right:
    Neither difference propagates: stage 5 equals stage 4 in all 220 `.hc`
    files ([D51](../DECISIONS.md#d51--the-622-fixed-point-stage-5-equals-stage-4-in-all-220-modules)).
 2. **The reproduction without Nix depends on the host's headers.**
-   `reproduce-6.2.2.sh` applies all 25 patches exactly. On a machine whose
+   `reproduce-6.2.2.sh` applies all 19 patches exactly. On a machine whose
    kernel headers define `EFTYPE` it writes `CONST_EFTYPE 134` where the
    reference tree has `-1`.
 3. **Nine compiler modules do not typecheck under mhs**, none of them on
@@ -194,6 +195,3 @@ These are the things I know are not right:
      64 GB window, so a program's heap cannot grow past 64 GB ([D50](../DECISIONS.md#d50--the-rtss-megablock-map-gets-a-fixed-base-and-a-window)).
 5. **Hygiene.**
    - The RTS is compiled without `-fwrapv`. I haven't traced any failure to it.
-   - Three shim modules (`FastString`, `Foreign`, `StringBuffer`) exist in
-     both `shims-ghc` and `shims`, with different contents. `shims` comes
-     first on the `-i` path.

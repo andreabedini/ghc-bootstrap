@@ -23,7 +23,7 @@ stdenv.mkDerivation {
   buildPhase = ''
     runHook preBuild
     TREE=${tree}/ghc/compiler
-    # __GLASGOW_HASKELL__=408: see ghc622/tools/probe-ordered.sh.
+    # __GLASGOW_HASKELL__=408: DECISIONS.md D17.
     hscpp="-D__HASKELL__=98 -D__HASKELL1__=5 -D__GLASGOW_HASKELL__=408 -D__HASKELL98__ -D__CONCURRENT_HASKELL__"
     inc="-i${../hsboot} -i${../shims} -i${../../common/shims}
          -i${../shims-ghc} -i${../shims-h98} -i${tree.config}"
@@ -36,12 +36,13 @@ stdenv.mkDerivation {
     python3 ${../stage1/comb2c.py} ghc.comb ghc-data.c
 
     # The MicroHs runtime with WANT_OVERFLOW 0: GHC's Haskell is written
-    # against wrap-around Int (build.sh explains CoreUtils.hashExpr).
+    # against wrap-around Int (its hash functions multiply until they
+    # overflow, as in CoreUtils.hashExpr).
     mkdir rtconf
     sed 's/^#define WANT_OVERFLOW 1/#define WANT_OVERFLOW 0/' \
         ${mhs}/src/runtime/unix/config.h > rtconf/config.h
     grep -q '^#define WANT_OVERFLOW 0' rtconf/config.h
-    # Non-PIE, as the chain was built and verified.
+    # Non-PIE (DECISIONS.md D41).
     # -I${../stage1}: ffi.c includes "stubs.h" from beside itself, and a file
     # named on its own is copied to the store alone.
     gcc -w -O3 -fno-pie -no-pie -Irtconf -I${mhs}/src/runtime -I${mhs}/src/runtime/unix \

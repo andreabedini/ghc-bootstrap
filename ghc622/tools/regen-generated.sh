@@ -2,8 +2,7 @@
 # Regenerate GHC 6.2.2's happy- and genprimopcode-derived sources with the
 # in-chain tools only (happy-mhs2, cpphs, an mhs-built genprimopcode), in
 # portable form: no -agc, no GHC-specific template. Parameterised version of
-# build/gen622/regen.sh (whose recipe was validated byte for byte against the
-# 6.0 files, build/gen622/FINDINGS.md); writes into the tree in place.
+# build/gen622/regen.sh; writes into the tree in place.
 #
 #   sh ghc622/tools/regen-generated.sh <ghc-6.2.2 source root> <work dir>
 #
@@ -28,7 +27,7 @@ C=$SRC/ghc/compiler
 export PATH="$R/MicroHs/bin:$PATH"                 # mhs, cpphs
 export TMPDIR="$WORK/tmp"; mkdir -p "$TMPDIR"
 export HAPPY_DATADIR="$R/build/happy-mhs/datadir"  # portable HappyTemplate (happy 1.19.5)
-HAPPY=$R/build/happy-mhs/happy-mhs2                # the fixpoint-verified happy (notes/phase2/FINDINGS.md)
+HAPPY=$R/build/happy-mhs/happy-mhs2                # the fixpoint-verified happy (DECISIONS.md D14)
 
 # ---- genprimopcode ----------------------------------------------------------
 G=$WORK/genprimopcode

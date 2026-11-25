@@ -1,6 +1,7 @@
--- GHC 4.08's array types. ByteArray here is only ever used to hold the bytes
--- of a string (FastString, StringBuffer, PrimPacked), so it is backed by a
--- String rather than by an emulation of GHC's ByteArray# primitives.
+-- The array types of GHC's pre-hierarchical PrelArr. ByteArray here is only
+-- ever used to hold the bytes of a string (FastString, StringBuffer,
+-- PrimPacked), so it is backed by a String rather than by an emulation of
+-- GHC's ByteArray# primitives.
 module PrelArr(ByteArray(..), ByteArray#, MutableByteArray#,
                StateAndByteArray#(..), StateAndMutableByteArray#(..),
                Array, STArray, newSTArray) where

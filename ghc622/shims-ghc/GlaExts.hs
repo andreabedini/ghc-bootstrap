@@ -1,16 +1,15 @@
--- GlaExts: the GHC-extensions module that GHC 4.08.2's own compiler imports
--- from its `base` (26 import sites, the largest single RTS dependency).
+-- GlaExts: the GHC-extensions module that GHC 6.2.2's compiler imports, as
+-- GLAEXTS, under __GLASGOW_HASKELL__=408 (DECISIONS.md D17).
 --
 -- MicroHs has no unboxed types, so every unboxed type here is an alias for its
 -- boxed counterpart and every primop is the ordinary operation. The boxing
 -- constructors -- I#, C#, W#, F#, D# -- become *identity pattern synonyms*,
 -- which mhs supports, so GHC's `case n of I# n# -> ...` and `I# (a +# b)` both
--- work unchanged. That is what lets the compiler's source stay unpatched
--- (DECISIONS.md D11) despite 215 uses of these constructors across 35 modules.
+-- work unchanged, without patching the compiler's source (DECISIONS.md D15).
 --
--- The semantics differ from GHC's in exactly one way that matters: these are
--- lifted, so an "unboxed" value here can be bottom. Nothing in the compiler
--- relies on the difference for correctness, only for speed.
+-- The semantics differ from GHC's in one way: these are lifted, so an
+-- "unboxed" value here can be a thunk or bottom. Where the compiler relies on
+-- the strictness an unboxed field gives for free, a patch restores it (0025).
 module GlaExts(
   -- unboxed types
   Int#, Char#, Word#, Addr#, Float#, Double#, RealWorld, State#, Ptr,
@@ -29,7 +28,7 @@ module GlaExts(
   int2Word#, word2Int#, and#, or#, xor#, not#,
   shiftL#, shiftRL#, iShiftL#, iShiftRA#, uncheckedShiftL#,
   narrow16Int#, intToInt16#,
-  -- Haskell 98 leftovers GHC 4.08 still used
+  -- the pre-Haskell 98 Int conversion GlaExts exported
   fromInt,
   module Data.Int, module Data.Word, module Data.Char, module Data.Bits,
   ) where

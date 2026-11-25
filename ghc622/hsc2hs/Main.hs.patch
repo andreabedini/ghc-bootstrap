@@ -1,6 +1,6 @@
 GHC 6.2.2 hsc2hs -- mhs: the Parser instances split into Functor/Applicative/
-  Monad/MonadFail/Alternative for the post-AMP Prelude (edits marked -- mhs,
-  build/hsc2hs-mhs/FINDINGS.md). Apply with -p1 in ghc/utils/hsc2hs.
+  Monad/MonadFail/Alternative for the post-AMP Prelude (edits marked -- mhs).
+  Apply with -p1 in ghc/utils/hsc2hs.
 
 --- a/Main.hs
 +++ b/Main.hs

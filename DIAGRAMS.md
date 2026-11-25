@@ -33,7 +33,7 @@ flowchart LR
 From `mhs/default.nix` and `mhs/bootstrap-seed.sh`. The Nix build deletes
 MicroHs's shipped `generated/*.c` before anything runs and checks that the
 Hugs-derived compiler reproduces the shipped `mhs.c` ([D1](DECISIONS.md#d1--the-seed-is-a-c-compiler-and-hugss-source-not-microhss-shipped-c)). The `build/`
-scripts use 0.16.8.0's shipped `mhs.c`, and `mhs/bootstrap-seed.sh` checks
+scripts use the same release's shipped `mhs.c`, and `mhs/bootstrap-seed.sh` checks
 that the compiler built from it and the Hugs-derived one write the same C.
 
 ```mermaid
@@ -46,7 +46,7 @@ flowchart TB
     gen2 -->|"gcc + src/runtime"| mhs["bin/mhs<br/>installed"]
     mhs -->|"compiles MicroHs.Main"| gen3["gen3.c<br/>generation 3"]
     gen3 -. "cmp: must be identical" .- gen2
-    seed["MicroHs's shipped generated/mhs.c<br/>deleted by Nix, used by build/ (0.16.8.0)"] -. "same C out of MicroHs<br/>(D1; bootstrap-seed.sh for build/)" .- gen2
+    seed["MicroHs's shipped generated/mhs.c<br/>deleted by Nix, used by build/"] -. "same C out of MicroHs<br/>(D1; bootstrap-seed.sh for build/)" .- gen2
 ```
 
 ## 3. The mhs-built tools, each closed by a fixed point

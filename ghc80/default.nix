@@ -93,7 +93,8 @@ stdenv.mkDerivation {
     mkdir t; cp ${../common/test/T3.hs} t/T3.hs
     (cd t && $out/bin/ghc -v0 --make T3.hs -o t3 && ./t3 > out.txt)
     diff ${../common/test/T3.out} t/out.txt
-    # GMP >= 6.2 and pre-8.0 Integers (gmp612/default.nix, D52): zeros across GCs
+    # The host's GMP >= 6.2 under 8.0's integer-gmp: zeros survive GCs (D52;
+    # the GHCs before 8.0 need gmp612)
     cp ${../common/test/GmpZero.hs} t/GmpZero.hs
     (cd t && $out/bin/ghc -v0 -O --make GmpZero.hs -o gz && ./gz > gz.txt && printf "(2400000,0)\n" | diff - gz.txt)
     $out/bin/ghc --numeric-version | grep -qx 8.0.2

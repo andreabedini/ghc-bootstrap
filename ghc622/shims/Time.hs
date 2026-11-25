@@ -1,4 +1,4 @@
--- Haskell 98's Time, as far as GHC 6.0's compiler uses it: ClockTime for
+-- Haskell 98's Time, as far as GHC 6.2.2's compiler uses it: ClockTime for
 -- linkable/source timestamps and getClockTime. MicroHs has no time library;
 -- the clock comes from time(2) through the FFI.
 module Time(ClockTime, getClockTime) where

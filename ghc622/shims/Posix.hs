@@ -1,4 +1,4 @@
--- Shim for hslibs' Posix, as far as GHC 6.0's compiler uses it under
+-- Shim for hslibs' Posix, as far as GHC 6.2.2's compiler uses it under
 -- __GLASGOW_HASKELL__ = 408: Panic.installSignalHandlers installs ^C and
 -- SIGQUIT handlers that throw Interrupted to the main thread. Signal handling
 -- is not needed to compile, so the handlers are accepted and never installed.

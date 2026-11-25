@@ -41,8 +41,8 @@ stdenv.mkDerivation {
     chmod +x $out/bin/ghc; ln -s ghc $out/bin/ghc-6.2.2
     $out/bin/ghc --numeric-version | grep -qx 6.2.2
 
-    # ghc-pkg from the configured tree (its Main.hs includes ghc/includes/config.h),
-    # as the checkout's from build/ghc-6.2.2-run1; its sources are the tarball's.
+    # ghc-pkg from the configured tree (its Main.hs includes ghc/includes/config.h);
+    # its sources are the tarball's.
     tar xjf ${tree.src} ghc-6.2.2/libraries/parsec
     export TMPDIR=$NIX_BUILD_TOP/tmp; mkdir -p $TMPDIR
     P=${tree}/ghc/utils/ghc-pkg

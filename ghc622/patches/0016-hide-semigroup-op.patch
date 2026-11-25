@@ -2,8 +2,7 @@ GHC 6.2.2 -- mhs: import Prelude hiding ((<>)) where HsVersions.h is not include
 Modern base's Prelude exports Semigroup's (<>). Modules that include
 HsVersions.h get the hiding import from patch 0002; coreSyn/
 PprExternalCore.lhs and javaGen/PrintJava.lhs use Pretty's (<>) without
-including it, so they hide the Prelude's themselves. Same as 4.08.2's
-patch 0018.
+including it, so they hide the Prelude's themselves.
 
 --- a/ghc/compiler/coreSyn/PprExternalCore.lhs
 +++ b/ghc/compiler/coreSyn/PprExternalCore.lhs

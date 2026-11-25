@@ -5,7 +5,7 @@
  * exactly the foreign imports of the closure that the MicroHs runtime's own
  * ffi_table does not already define (`rg -o '\^&?[A-Za-z_][A-Za-z_0-9]*'
  * ghc.comb` minus eval.c's table = these four), and each wrapper is verbatim
- * what mhs generates for its Haskell type (checked against t/ft.c):
+ * what mhs generates for its Haskell type:
  *
  *   SysTools.rawSystem   c_rawSystem :: Ptr CChar -> Ptr (Ptr CChar) -> IO Int
  *   DriverFlags          setHeapSize :: Int -> IO ()   (-H<size>)

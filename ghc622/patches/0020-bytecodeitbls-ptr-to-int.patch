@@ -1,8 +1,8 @@
 GHC 6.2.2 -- mhs: ptrToInt via Foreign.Ptr.ptrToIntPtr
-ghci/ByteCodeItbls.lhs took a pointer's address by matching Ptr's
+ghci/ByteCodeItbls.lhs takes a pointer's address by matching Ptr's
 constructor and applying addr2Int#. MicroHs's Ptr is abstract;
-Foreign.Ptr's ptrToIntPtr yields the same Int. (GHCi is not built; the
-module still has to compile in dependency order.)
+Foreign.Ptr's ptrToIntPtr yields the same Int. GHCi is not built and mhs
+does not compile this module; the edit is one of those it would need.
 
 --- a/ghc/compiler/ghci/ByteCodeItbls.lhs
 +++ b/ghc/compiler/ghci/ByteCodeItbls.lhs

@@ -1,11 +1,10 @@
 -- FastString, reimplemented over MicroHs's own facilities.
 --
--- GHC 4.08's FastString is a packed byte array plus a hash-consed unique, built
+-- GHC's FastString is a packed byte array plus a hash-consed unique, built
 -- with ByteArray#/Addr# primops and a hand-rolled hash table. None of that
 -- machinery exists in MicroHs, and emulating GHC's array primops to get it
 -- would be far more work -- and far less trustworthy -- than reimplementing the
--- ~20 functions it exports. This is the "shim implemented over MicroHs's lib"
--- that BOOTSTRAP-ANALYSIS.md's Phase 2 calls for.
+-- ~20 functions it exports (DECISIONS.md D20).
 --
 -- Interning is kept, because it is semantically load-bearing rather than an
 -- optimisation: Unique.getUnique is defined as uniqueOfFS, so two equal strings
@@ -18,7 +17,7 @@ module FastString(
   uniqueOfFS, lengthFS, nullFastString,
   getByteArray, unpackFS, appendFS, headFS, tailFS,
   concatFS, consFS, indexFS, hPutFS,
-  -- GHC 6.0 only (see the note at the end of the file)
+  -- LitString and the wide-string views (see the notes below)
   LitString, mkLitString,
   unpackIntFS, headIntFS, mkFastStringInt, mkFastStringNarrow, nilFS,
   ) where
@@ -129,17 +128,17 @@ indexFS (FastString _ s) i = s !! i
 hPutFS :: Handle -> FastString -> IO ()
 hPutFS h (FastString _ s) = hPutStr h s
 
--- GHC 6.0 splits 4.08's SLIT in two: FSLIT(x) = mkFastString# (x#) is still a
+-- GHC 6.2.2 has two literal macros: FSLIT(x) = mkFastString# (x#) is a
 -- FastString, but SLIT(x) = mkLitString# (x#) :: LitString, an Addr# wrapper
 -- (type LitString = Ptr ()) consumed by Pretty.ptext and a few label types.
 -- With SLIT redefined to mkLitString on a boxed String, LitString can simply
--- be a FastString -- the same choice 4.08.2's own ptext makes.
+-- be a FastString (patch 0002).
 type LitString = FastString
 
 mkLitString :: String -> LitString
 mkLitString = mkFastString
 
--- 6.0 additions: the [Int] views exist for wide (UnicodeStr) strings, which the
+-- The [Int] views exist for wide (UnicodeStr) strings, which the
 -- shim represents as an ordinary String, so they are just ord/chr maps.
 unpackIntFS :: FastString -> [Int]
 unpackIntFS = map fromEnum . unpackFS

@@ -1,20 +1,19 @@
 GHC 6.2.2 -- mhs: iToBase62 without indexCharOffAddr#
-basicTypes/Unique.lhs indexed an unboxed string literal ("..."#) with
+basicTypes/Unique.lhs indexes an unboxed string literal ("..."#) with
 indexCharOffAddr# to print uniques in base 62. MicroHs has neither the
-literal nor the primop; for a 62-element constant table the list index is
-equivalent. Same as 4.08.2's patch 0004 (there the table was a ByteArray).
+Addr# literal nor the primop; for a 62-element constant table the list
+index is equivalent.
 
 --- a/ghc/compiler/basicTypes/Unique.lhs
 +++ b/ghc/compiler/basicTypes/Unique.lhs
-@@ -231,17 +231,19 @@
+@@ -231,17 +231,18 @@
  \begin{code}
  iToBase62 :: Int -> SDoc
  
 -iToBase62 n@(I# n#)
 +-- The original indexed an unboxed string literal ("..."#) with
 +-- indexCharOffAddr# to avoid a list index. MicroHs has neither, and for a
-+-- 62-element constant table the portable version is equivalent -- the same
-+-- change as 4.08.2's patch 0004, where the table was a ByteArray.
++-- 62-element constant table the portable version is equivalent.
 +iToBase62 n
    = ASSERT(n >= 0)
 -    if n# <# 62# then

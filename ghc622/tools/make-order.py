@@ -12,6 +12,7 @@ and saw this; the mhs probe's shims hid it).
     python3 make-order.py <compiler-src-dir> > order.txt     (module<TAB>path)
 """
 import importlib.util, sys, re, os
+sys.dont_write_bytecode = True   # no __pycache__ in ghc622/tools, a Nix input
 tree = sys.argv[1]
 spec = importlib.util.spec_from_file_location(
     "bo", os.path.join(os.path.dirname(os.path.abspath(__file__)), "build-order.py"))

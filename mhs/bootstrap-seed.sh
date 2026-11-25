@@ -9,8 +9,8 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 MHS=${1:-$ROOT/MicroHs}
 # MicroHs/ is the release tarball (SOURCES.md), extracted here if missing.
 if [ ! -d "$MHS" ]; then
-  tar xzf "$ROOT/MicroHs-0.16.8.0.tar.gz" -C "$ROOT"
-  mv "$ROOT/MicroHs-0.16.8.0" "$MHS"
+  tar xzf "$ROOT/MicroHs-0.17.0.0.tar.gz" -C "$ROOT"
+  mv "$ROOT/MicroHs-0.17.0.0" "$MHS"
 fi
 OUT=${TMPDIR:-/tmp}
 
@@ -19,11 +19,12 @@ OUT=${TMPDIR:-/tmp}
 PATH=$ROOT/build/hugs/prefix/bin:$PATH
 export PATH
 
+# Hugs decodes source text with the locale; MicroHs's sources have non-ASCII.
+LANG=C.UTF-8
+export LANG
+
 cd "$MHS"
-# MicroHs/ is a release extraction, not a clone, so git apply would resolve
-# paths against the enclosing repository and skip them; use patch, once.
-SHIM=$ROOT/mhs/patches/0001-microhs-hugs-shim.patch
-patch -p1 -R -s -f --dry-run <"$SHIM" >/dev/null 2>&1 || patch -p1 -s <"$SHIM"
+# MicroHs's own hugs/ tree covers what Hugs's 2006 libraries lack (D58).
 make mhs.conf
 
 # 2. Generation 1: run the MicroHs compiler *interpreted under Hugs* to emit C
@@ -46,3 +47,6 @@ make bin/mhs
 MHSDIR=$PWD ./bin/mhs -i -imhs -isrc -ilib MicroHs.Main -o"$OUT/mhsShipped.c"
 cmp "$OUT/mhsShipped.c" "$OUT/mhs2.c" \
   && echo "OK: Hugs-derived and shipped-derived compilers agree byte for byte"
+
+# 5. cpphs, which mhs runs for -XCPP and the build/ scripts call.
+make bin/cpphs

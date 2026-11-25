@@ -1,12 +1,12 @@
--- hslibs' Exception (GHC 4.08 / 5.x), which GHC 6.0's HsVersions.h names as
+-- hslibs' Exception (GHC 4.08 / 5.x), which GHC 6.2.2's HsVersions.h names as
 -- EXCEPTION under __GLASGOW_HASKELL__ < 504, reimplemented over MicroHs's
 -- Control.Exception. The old API has one closed Exception type whose
 -- constructors the compiler pattern-matches on (DynException, AssertionFailed,
 -- IOException, ...); the modern API is open (SomeException + a class). This
--- shim provides the closed type, converting at the catch sites, and the 4.08
+-- shim provides the closed type, converting at the catch sites, and the hslibs
 -- names tryIO/tryAllIO/catchIO/catchAllIO/raiseInThread the tree still uses.
 --
--- Surface is exactly what ghc-6.0/ghc/compiler uses (17 modules).
+-- Surface is exactly what 6.2.2's ghc/compiler uses (17 modules).
 module Exception(
   Exception(..),
   AsyncException(..),   -- Main.hs matches AsyncException StackOverflow
@@ -17,7 +17,7 @@ module Exception(
   justIoErrors,
   bracket, finally, unblock,
   -- catchJust, tryJust, ioErrors and throwTo are deliberately NOT exported:
-  -- 4.08's hslibs Exception lacked them, and Panic.lhs's <= 408 block defines
+  -- hslibs' Exception lacked them, and Panic.lhs's <= 408 block defines
   -- them itself (catchJust = catchIO, ...). Exporting them here makes every
   -- module that imports both Panic and EXCEPTION unqualified ambiguous.
   ) where
@@ -40,9 +40,8 @@ data Exception
   | DynException     Dynamic
   -- 6.2.2's DriverUtil.handle re-throws ExitException so the top-level handler
   -- does not turn an ordinary `exitWith` into "the impossible happened".
-  -- 4.08's hslibs Exception had this constructor too; the mhs shim needs it
-  -- because MicroHs implements exitWith as `throwIO ExitCode` (lib/System/
-  -- Exit.hs:19), so without a case here every exit arrives as OtherException.
+  -- hslibs' Exception had this constructor too; the mhs shim needs it
+  -- because MicroHs implements exitWith as `throwIO ExitCode`, so without a case here every exit arrives as OtherException.
   | ExitException    ExitCode
   | OtherException   E.SomeException   -- anything the old type had no case for
 
@@ -97,7 +96,7 @@ catchJust p act h = act `catch` \ ex -> case p ex of
   Just b  -> h b
   Nothing -> throw ex
 
--- In 4.08.2's hslibs (hslibs/lang/Exception.lhs:107,134) catchIO and tryIO
+-- In hslibs' lang/Exception.lhs catchIO and tryIO
 -- have the catchJust/tryJust shapes; Panic.lhs's <= 408 block relies on that.
 catchIO :: (Exception -> Maybe b) -> IO a -> (b -> IO a) -> IO a
 catchIO = catchJust

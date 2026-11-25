@@ -24,13 +24,13 @@ derivations fetch their own copies (below).
 
 ## `MicroHs/`
 
-An extraction of `MicroHs-0.16.8.0.tar.gz`
-(`https://github.com/augustss/MicroHs/archive/refs/tags/v0.16.8.0.tar.gz`,
-sha256 `7b014251b6dfc332b16a49457797c8f1b32d88633dff5b550132cee8558492f7`,
-kept in the repo root), the version the `build/` scripts use; the Nix chain
-uses 0.17.0.0 (D58). It has `mhs/patches/0001-microhs-hugs-shim.patch` applied
-to its `hugs/` shim tree (six files, among them `System/Directory.hs` for the
-`listDirectory` that 0.16.8.0's `Main.hs` uses). `mhs/bootstrap-seed.sh` expects it at the repository root (`MicroHs/`) and
+An extraction of `MicroHs-0.17.0.0.tar.gz`, kept in the repo root: `git
+archive --prefix=MicroHs-0.17.0.0/ v0.17.0.0` of MicroHs's repository (the
+same tree as `https://github.com/augustss/MicroHs/archive/refs/tags/v0.17.0.0.tar.gz`).
+`nix hash path` of the extracted tree gives
+`sha256-b5cmdXiNM/FczC+n/s4wytqrP7igMO5XAh0kNkcpQJ8=`, the hash
+`mhs/default.nix` pins: `build/` and the Nix chain use the same release
+(D58). `mhs/bootstrap-seed.sh` expects it at the repository root (`MicroHs/`) and
 builds `MicroHs/bin/mhs` and `MicroHs/bin/cpphs`, which the `build/` scripts use. `generated/hmhs.c` and
 `mhs.conf` inside it are build outputs.
 

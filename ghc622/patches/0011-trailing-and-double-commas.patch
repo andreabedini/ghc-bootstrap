@@ -1,11 +1,11 @@
-GHC 6.2.2 -- mhs: trailing and doubled commas in lists
-MicroHs rejects a doubled comma (`, x, , y`, produced in 6.2.2 by
-CgHeapery's ",fetchAndReschedule" after a trailing comma and RnSource's
-dotnet names) and a trailing comma in a record declaration (HscTypes
-imp_home_names); the trailing commas in export lists (Literal, Module,
-HsTypes, HscMain, RdrHsSyn) were removed with the same edit. Two of the
-sites are inside comments (CprAnalyse, HscTypes) -- the substitution was
-made textually and the results are kept for byte fidelity.
+GHC 6.2.2 -- mhs: doubled commas in lists
+MicroHs rejects a doubled comma in an import or export list. In 6.2.2 most
+are a comma at the end of one line followed by a line that starts with
+one (Literal, Module, HsTypes, HscMain, RdrHsSyn, RnSource's dotnet names,
+CgHeapery's ",fetchAndReschedule"); PprType's import list has a comma
+after a comment and nothing before it. Two of the sites are inside comments
+(CprAnalyse, HscTypes): the substitution was made textually and the
+results are kept for byte fidelity.
 
 --- a/ghc/compiler/basicTypes/Literal.lhs
 +++ b/ghc/compiler/basicTypes/Literal.lhs

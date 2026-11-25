@@ -1,9 +1,9 @@
 GHC 6.2.2 -- mhs: trailing blanks after \begin{code} / \end{code}
-Bird-track and LaTeX-style literate Haskell is unlit'd before compilation.
-GHC's unlit accepts "\begin{code} " with trailing whitespace; MicroHs's
-unlit matches the marker exactly, so a code block whose delimiter carries
-a trailing blank or tab is silently not code and the module is empty or
-truncated. Same as 4.08.2's patch 0001. Whitespace-only change, 26 sites.
+LaTeX-style literate Haskell is unlit'd before compilation. GHC's unlit
+accepts "\begin{code} " with trailing whitespace; MicroHs's unlit matches
+the marker exactly, so a code block whose delimiter carries a trailing
+blank or tab is silently not code and the module is empty or truncated
+(DECISIONS.md D16). Whitespace-only change, 26 sites.
 
 --- a/ghc/compiler/basicTypes/BasicTypes.lhs
 +++ b/ghc/compiler/basicTypes/BasicTypes.lhs

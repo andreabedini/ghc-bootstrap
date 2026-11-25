@@ -37,9 +37,9 @@ while read -r m; do
     printf 'OK\t%s\t(cached)\n' "$m" >> "$OUT"; ok=$((ok+1)); continue; fi
   log="$W/base-logs/$m.log"
   start=$(date +%s)
-  # +RTS -K5M -RTS is consumed by the MicroHs runtime (eval.c:7060-7090), not
-  # by the driver: the default stack is 250000 slots (eval.c:495), which the
-  # bigger modules overflow ("ERR: stack overflow").
+  # +RTS -K5M -RTS is consumed by the MicroHs runtime (eval.c), not by the
+  # driver: the default stack is 300000 slots (STACK_SIZE), which the bigger
+  # modules overflow ("ERR: stack overflow").
   compile() {
     timeout "${MODTIMEOUT:-1800}" "$W/ghc" ${MHSRTS:-+RTS -K5M -RTS} "-B$W/topdir" ${VERB:--v1} -C \
       -fglasgow-exts -cpp -Iinclude '-#include' HsBase.h -funbox-strict-fields \

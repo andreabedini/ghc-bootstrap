@@ -1,4 +1,4 @@
--- The slice of Parsec 1.x that GHC 6.0's genprimopcode uses, over a plain
+-- The slice of Parsec 1.x that GHC 6.2.2's genprimopcode uses, over a plain
 -- backtracking parser. Parsec's (<|>) does not backtrack once the left branch
 -- has consumed input; this one always does. On input the original parser
 -- accepts, the two agree: every branch Parsec took succeeded, and a

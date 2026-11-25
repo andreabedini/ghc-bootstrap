@@ -1,9 +1,9 @@
 GHC 6.2.2 -- mhs: `#error GHC >= 5.00 is required` not for __MHS__
-main/SysTools.lhs (new in 6.2.2) has `#if __GLASGOW_HASKELL__ < 500 /
-#error`. We compile with -D__GLASGOW_HASKELL__=408 on purpose: HsVersions.h
-then maps GLAEXTS/DATA_BITS/... to the pre-hierarchical library names the
-shims provide (build/probe-ordered-622.sh). The guard is about real old
-GHCs, so it is disabled when cpphs's __MHS__ is defined.
+main/SysTools.lhs has `#if __GLASGOW_HASKELL__ < 500 / #error`. We compile
+with -D__GLASGOW_HASKELL__=408 on purpose: HsVersions.h then maps
+GLAEXTS/DATA_BITS/... to the pre-hierarchical library names the shims
+provide (DECISIONS.md D17). The guard is about real old GHCs, so it is
+disabled when cpphs's __MHS__ is defined.
 
 --- a/ghc/compiler/main/SysTools.lhs
 +++ b/ghc/compiler/main/SysTools.lhs

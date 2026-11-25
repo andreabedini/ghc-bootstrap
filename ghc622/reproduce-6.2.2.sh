@@ -167,6 +167,7 @@ step "module order"
 # modules of the compiler; build/order-6.2.2.txt was made the same way).
 python3 - "$R" "$D/ghc/compiler" > "$D/order-6.2.2.txt" <<'EOF'
 import importlib.util, sys
+sys.dont_write_bytecode = True   # no __pycache__ in ghc622/tools, a Nix input
 R, tree = sys.argv[1], sys.argv[2]
 spec = importlib.util.spec_from_file_location("bo", R + "/ghc622/tools/build-order.py")
 bo = importlib.util.module_from_spec(spec); spec.loader.exec_module(bo)
