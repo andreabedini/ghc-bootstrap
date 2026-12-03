@@ -12,6 +12,15 @@ if [ ! -d "$MHS" ]; then
   tar xzf "$ROOT/MicroHs-0.17.0.0.tar.gz" -C "$ROOT"
   mv "$ROOT/MicroHs-0.17.0.0" "$MHS"
 fi
+# The runtime patches (D60), unless the tree already has them.
+PATCHES=$ROOT/mhs/patches
+if patch -s -f -p0 --dry-run -d "$MHS" < "$PATCHES/0001-microhs-array-args-after-gc.patch" >/dev/null; then
+  patch -s -p0 -d "$MHS" < "$PATCHES/0001-microhs-array-args-after-gc.patch"
+  patch -s -p0 -d "$MHS" < "$PATCHES/0002-microhs-new-array-gccheck.patch"
+elif ! patch -s -f -p0 -R --dry-run -d "$MHS" < "$PATCHES/0002-microhs-new-array-gccheck.patch" >/dev/null; then
+  echo "$MHS is neither MicroHs 0.17.0.0 nor 0.17.0.0 with mhs/patches" >&2
+  exit 1
+fi
 OUT=${TMPDIR:-/tmp}
 
 # 1. Hugs from source (patches 0002 pattern guards, 0003 stack limits).

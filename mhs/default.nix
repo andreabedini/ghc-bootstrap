@@ -9,7 +9,9 @@
 # The output is the source tree with bin/ in it, so mhs runs "in place" (it
 # finds lib/ and src/runtime/ next to bin/).
 # MicroHs's own hugs/ shim tree covers Hugs's 2006 libraries since 0.16.9.0,
-# so the source is built unpatched (D58).
+# so the compiler source is built unpatched (D58). The two patches fix GC
+# bugs in the array primitives of the C runtime that master has fixed and
+# 0.17.0.0 has not (D60); they change no generated C.
 { stdenv, fetchFromGitHub, hugs }:
 stdenv.mkDerivation {
   pname = "mhs";
@@ -20,6 +22,11 @@ stdenv.mkDerivation {
     tag = "v0.17.0.0";
     hash = "sha256-b5cmdXiNM/FczC+n/s4wytqrP7igMO5XAh0kNkcpQJ8=";
   };
+  patches = [
+    ./patches/0001-microhs-array-args-after-gc.patch
+    ./patches/0002-microhs-new-array-gccheck.patch
+  ];
+  patchFlags = [ "-p0" ];
   # The shipped seed goes before anything else runs; nothing below may use it.
   postUnpack = ''
     mkdir -p $NIX_BUILD_TOP/shipped

@@ -767,7 +767,8 @@ every alex here (D1).
 
 `mhs/default.nix` builds MicroHs 0.17.0.0 (the `v0.17.0.0` tag; the hash is
 `nix hash path` of `git archive v0.17.0.0`) from its own `hugs/` tree with no
-patch: the Hugs-derived compiler reaches the fixed point and reproduces the
+patch to the compiler (the runtime carries two fixes, D60): the
+Hugs-derived compiler reaches the fixed point and reproduces the
 shipped `generated/mhs.c` (D1). On it, the 6.2.2 fixed point holds
 (D51), and `nix-build -A ghc914` builds the whole chain to GHC
 9.14.1 with no change above 6.2.2. `mhs/bootstrap-seed.sh` and the `build/`
@@ -815,3 +816,30 @@ that stops holding is removed from this file, not marked as overturned, and
 the removing commit says why. Lab notes, logs and findings files are not kept
 in the tree: a finding that still matters goes into the document it concerns,
 and the evidence for a change goes into its commit message.
+
+---
+
+## D60 — Two runtime fixes from MicroHs's master on 0.17.0.0
+
+MicroHs 0.17.0.0's C runtime has two GC bugs in its array primitives. Both
+are fixed on MicroHs's master and in no release yet. `mhs/patches/` carries
+the fixes, and both `mhs/default.nix` and `mhs/bootstrap-seed.sh` apply them.
+
+- **0001.** `T_ARR_READ`, `T_ARR_WRITE`, `T_ARR_TRUNC` and `T_ARR_ALLOC`
+  copy their arguments into C locals (`CHKARGnNP`), call `evalint`, which
+  can GC, and then use the copies. GC's `mark` moves a stack slot past an
+  indirection, so the old `IND` cell is swept while a local still points at
+  it. Whether that does harm depends on the heap layout. The 0.17-built alex
+  segfaulted on GHC 9.4.8's `Lexer.x` only when its `-o` path was 48
+  characters long, which is the path `ghc66.alexChainLexers` uses. The patch
+  reads the arguments from the stack again. Master's af5cb6ae does the same
+  across the whole primitive evaluator, but on a runtime too far from
+  0.17.0.0's to apply.
+- **0002.** `T_ARR_ALLOC` and `T_ARR_COPY` link the new array into
+  `array_root`, unmarked, before their `GCCHECK`, so a GC there frees the
+  array before any node refers to it. The patch is master's b8f17c8b: the
+  check comes first.
+
+Both touch only the runtime, so the C the compiler emits, and with it every
+fixed-point check, is unchanged. The patches go when the chain moves to a
+MicroHs release that has af5cb6ae and b8f17c8b.

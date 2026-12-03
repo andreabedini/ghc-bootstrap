@@ -239,7 +239,7 @@ MicroHs play that role here, by way of GHC 6.2.2. This is the full list of what 
 | [`ghc66/`](ghc66/README.md) ... [`ghc914/`](ghc914/README.md) | one directory per GHC release, each with its derivation and every file it reads |
 | [`common/`](common/README.md) | what several links share: the ghc-on-mhs shims, the parser regeneration, the Hadrian build, the test programs |
 | [`build/`](build/README.md) | the 6.2.2 chain by hand, without Nix: a Makefile, its scripts and the tables they read |
-| [`DECISIONS.md`](DECISIONS.md) | the decisions that stand, [D1](DECISIONS.md#d1--the-seed-is-a-c-compiler-and-hugss-source-not-microhss-shipped-c)-[D59](DECISIONS.md#d59--repository-files-describe-the-current-state-history-is-in-commit-messages); the history is in `git log` |
+| [`DECISIONS.md`](DECISIONS.md) | the decisions that stand, [D1](DECISIONS.md#d1--the-seed-is-a-c-compiler-and-hugss-source-not-microhss-shipped-c)-[D60](DECISIONS.md#d60--two-runtime-fixes-from-microhss-master-on-01700); the history is in `git log` |
 | [`DIAGRAMS.md`](DIAGRAMS.md), `diagrams/` | the chain as six diagrams |
 | [`SOURCES.md`](SOURCES.md) | where every input comes from, with hashes |
 | `mise.toml` | sets `GHC_BOOTSTRAP_ROOT` for the scripts in `build/` |

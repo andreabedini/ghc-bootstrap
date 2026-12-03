@@ -27,10 +27,11 @@ derivations fetch their own copies (below).
 An extraction of `MicroHs-0.17.0.0.tar.gz`, kept in the repo root: `git
 archive --prefix=MicroHs-0.17.0.0/ v0.17.0.0` of MicroHs's repository (the
 same tree as `https://github.com/augustss/MicroHs/archive/refs/tags/v0.17.0.0.tar.gz`).
-`nix hash path` of the extracted tree gives
+`nix hash path` of the tree as extracted gives
 `sha256-b5cmdXiNM/FczC+n/s4wytqrP7igMO5XAh0kNkcpQJ8=`, the hash
 `mhs/default.nix` pins: `build/` and the Nix chain use the same release
-(D58). `mhs/bootstrap-seed.sh` expects it at the repository root (`MicroHs/`) and
+(D58). `mhs/bootstrap-seed.sh` expects it at the repository root (`MicroHs/`),
+applies `mhs/patches/` to it in place (D60), and
 builds `MicroHs/bin/mhs` and `MicroHs/bin/cpphs`, which the `build/` scripts use. `generated/hmhs.c` and
 `mhs.conf` inside it are build outputs.
 

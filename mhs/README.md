@@ -1,11 +1,14 @@
 # MicroHs
 
 MicroHs 0.17.0.0 (`mhs`), bootstrapped from [Hugs](../hugs/README.md) without
-any of the pre-generated C it ships, and without patches: MicroHs's own
-`hugs/` shim tree covers what Hugs's 2006 libraries lack
-([D58](../DECISIONS.md#d58--the-chain-runs-on-microhs-01700)). It is the
-Haskell compiler that builds cpphs, happy, hsc2hs and GHC 6.2.2's compiler
-proper.
+any of the pre-generated C it ships. The compiler's source is not patched:
+MicroHs's own `hugs/` shim tree covers what Hugs's 2006 libraries lack
+([D58](../DECISIONS.md#d58--the-chain-runs-on-microhs-01700)). The C runtime
+carries two small fixes for GC bugs in its array primitives, both already
+fixed on MicroHs's master
+([D60](../DECISIONS.md#d60--two-runtime-fixes-from-microhss-master-on-01700)).
+It is the Haskell compiler that builds cpphs, happy, hsc2hs and GHC 6.2.2's
+compiler proper.
 
 ```sh
 nix-build -A mhs
@@ -33,4 +36,6 @@ The output is the source tree with `bin/` in it; `mhs` runs in place and finds
 | File | What it is |
 |---|---|
 | `default.nix` | the derivation |
-| `bootstrap-seed.sh` | the same chain without Nix, for the `build/` scripts: Hugs, generations 1 to 3, the comparison with the shipped C, and `bin/cpphs` |
+| `bootstrap-seed.sh` | the same chain without Nix, for the `build/` scripts: Hugs, the two patches, generations 1 to 3, the comparison with the shipped C, and `bin/cpphs` |
+| `patches/0001-microhs-array-args-after-gc.patch` | the array primitives read their arguments from the stack again after `evalint`, since a GC there can free the copies they held |
+| `patches/0002-microhs-new-array-gccheck.patch` | `newMutIOArr` (and so `newIORef`) and `copyMutIOArr` run their GC check before the new array exists, not after |

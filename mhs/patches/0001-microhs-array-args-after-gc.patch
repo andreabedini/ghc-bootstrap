@@ -1,0 +1,45 @@
+--- src/runtime/eval.c.orig
++++ src/runtime/eval.c
+@@ -7094,7 +7094,7 @@
+       CHKARG3NP;                /* sets x,y,z,n */
+       {
+       size_t size = evalint(x);
+-      struct ioarray *arr = arr_alloc(size, y);
++      struct ioarray *arr = arr_alloc(size, ARG(TOP(1))); /* not y: a GC in evalint can free it */
+       GCCHECK(2);
+       NODEPTR res = alloc_node(D_ARR);
+       ARR(res) = arr;
+@@ -7132,7 +7132,7 @@
+     {
+       CHKARG3NP;                /* sets x,y,n */
+       size_t i = evalint(y);
+-      NODEPTR a = evali(x);
++      NODEPTR a = evali(ARG(TOP(0))); /* not x: a GC in evalint can free it */
+       if (get_XTAG(a) != D_ARR)
+         ERR("bad ARR tag");
+       if (i >= ARR(a)->size)
+@@ -7146,13 +7146,13 @@
+     {
+       CHKARG4NP;                /* sets x,y,z,n */
+       size_t i = evalint(y);
+-      NODEPTR a = evali(x);
++      NODEPTR a = evali(ARG(TOP(0))); /* not x: a GC in evalint can free it */
+       if (get_XTAG(a) != D_ARR)
+         ERR("bad ARR tag");
+       if (i >= ARR(a)->size) {
+         ERR("ARR_WRITE");
+       }
+-      ARR(a)->array[i] = z;
++      ARR(a)->array[i] = ARG(TOP(2)); /* not z, as above */
+       POP(4);
+       GOPAIRUNIT;
+       }
+@@ -7161,7 +7161,7 @@
+     {
+       CHKARG3NP;                /* sets x,y,n */
+       size_t i = evalint(y);
+-      NODEPTR a = evali(x);
++      NODEPTR a = evali(ARG(TOP(0))); /* not x: a GC in evalint can free it */
+       if (get_XTAG(a) != D_ARR)
+         ERR("bad ARR tag");
+       if (i >= ARR(a)->size) {
