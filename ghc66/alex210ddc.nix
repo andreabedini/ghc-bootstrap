@@ -25,8 +25,10 @@
 #
 # GHC plays no part: alex is compiled by mhs, its Parser.hs is made by the
 # chain's happy 1.19.5 (portable template, no -agc), and the templates are
-# Setup.lhs's cpp step done with gcc's cpp, as GHC's -E runs it
-# (`-undef -traditional`), and cpp-template.sh's perl.
+# Setup.lhs's cpp step done with gcc's cpp, as GHC 6.2.2's -E runs it
+# (`-undef -traditional` and the four macros its driver defines, which the
+# templates do not use but which cpp turns into blank lines), and
+# cpp-template.sh's perl, so that they are alex210's byte for byte.
 # alex210ddc/alex-2.1.0-mhs.patch has the source changes mhs needs.
 # Output: bin/alex (alexB, which alexchain.nix runs), share/alex-2.1.0/ (its
 # templates), genA/, genB/, ghc66/ and report.txt.
@@ -73,7 +75,9 @@ stdenv.mkDerivation {
     echo "== templates: Setup.lhs's cpp step =="
     t() {      # $1 = source, $2 = template, cpp flags...
       s=$1 d=$2; shift 2
-      (cd templates && cc -E -undef -traditional -x c "$@" $s -o $W/tpl/$d.hspp)
+      (cd templates && cc -E -undef -traditional -x c -D__HASKELL1__=5 \
+         -D__GLASGOW_HASKELL__=602 -D__HASKELL98__ -D__CONCURRENT_HASKELL__ \
+         "$@" $s -o $W/tpl/$d.hspp)
       perl -pe 's/^#\s+(\d+)\s+("[^"]*")(\s+\d+)*/{-# LINE \1 \2 #-}/g;s/\$(Id:.*)\$/\1/g' \
         $W/tpl/$d.hspp > $W/tpl/$d
       rm $W/tpl/$d.hspp
