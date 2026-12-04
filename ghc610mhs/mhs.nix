@@ -14,6 +14,9 @@
 #         ghc-prim's GHC.Tuple segfaulted in mark).
 #   0005  the FFI table lacked the char and short peeks and pokes that mhs
 #         counts as the runtime's (fixed on master).
+#   0006  Int8, Int16 and Int32 wrap around, as GHC's do, instead of
+#         raising Overflow: GHC's constant folding narrows literals with
+#         fromInteger, and compiling base's GHC.Int panicked.
 { stdenv, mhs }:
 stdenv.mkDerivation {
   pname = "mhs-ghc610";
@@ -23,6 +26,7 @@ stdenv.mkDerivation {
     ./mhs-patches/0003-microhs-record-update-default-arm-last.patch
     ./mhs-patches/0004-microhs-gc-keep-empty-arrays.patch
     ./mhs-patches/0005-microhs-ffi-table-char-short.patch
+    ./mhs-patches/0006-microhs-narrow-ints-wrap.patch
   ];
   patchFlags = [ "-p0" ];
   hardeningDisable = [ "all" ];

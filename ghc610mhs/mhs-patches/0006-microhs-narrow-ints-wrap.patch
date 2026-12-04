@@ -1,0 +1,54 @@
+MicroHs 0.17.0.0's Int8, Int16 and Int32 raise Overflow when a result does
+not fit, where GHC's wrap around. GHC 6.10.4 counts on the wrap: its constant
+folding narrows literals with fromInteger (Literal.narrow32IntLit), and its
+Binary instances read negative Int32s from Word32s. With the runtime's
+WANT_OVERFLOW 0 (ghc.nix), Int arithmetic wraps already.
+
+--- lib/Data/Int/Int8.hs
++++ lib/Data/Int/Int8.hs
+@@ -28,10 +28,10 @@
+ unI8 :: Int8 -> Int
+ unI8 (I8 x) = x
+ 
+--- Do sign extension by shifting, check for overflow/underflow
++-- Do sign extension by shifting: wrap around, as GHC's Int8 does
++-- (GHC 6.10.4's constant folding and its Binary instances count on it)
+ i8 :: Int -> Int8
+-i8 w = if n == 0 then I8 w else
+-        if w' == w then I8 w' else _overflowError
++i8 w = if n == 0 then I8 w else I8 w'
+   where n = _wordSize `primIntSub` 8
+         w' = (w `primIntShl` n) `primIntShr` n
+ 
+--- lib/Data/Int/Int16.hs
++++ lib/Data/Int/Int16.hs
+@@ -28,10 +28,10 @@
+ unI16 :: Int16 -> Int
+ unI16 (I16 x) = x
+ 
+--- Do sign extension by shifting, check for overflow/underflow
++-- Do sign extension by shifting: wrap around, as GHC's Int16 does
++-- (GHC 6.10.4's constant folding and its Binary instances count on it)
+ i16 :: Int -> Int16
+-i16 w = if n == 0 then I16 w else
+-        if w' == w then I16 w' else _overflowError
++i16 w = if n == 0 then I16 w else I16 w'
+   where n = _wordSize `primIntSub` 16
+         w' = (w `primIntShl` n) `primIntShr` n
+ 
+--- lib/Data/Int/Int32.hs
++++ lib/Data/Int/Int32.hs
+@@ -28,10 +28,10 @@
+ unI32 :: Int32 -> Int
+ unI32 (I32 x) = x
+ 
+--- Do sign extension by shifting, check for overflow/underflow
++-- Do sign extension by shifting: wrap around, as GHC's Int32 does
++-- (GHC 6.10.4's constant folding and its Binary instances count on it)
+ i32 :: Int -> Int32
+-i32 w = if n == 0 then I32 w else
+-        if w' == w then I32 w' else _overflowError
++i32 w = if n == 0 then I32 w else I32 w'
+   where n = _wordSize `primIntSub` 32
+         w' = (w `primIntShl` n) `primIntShr` n
+ 

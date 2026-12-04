@@ -15,6 +15,7 @@ stdenv.mkDerivation {
   hardeningDisable = [ "all" ];
   dontStrip = true;
   dontFixup = true;
+  passthru.pkgid = "ghc-prim-0.1.0.0";
 
   buildPhase = ''
     runHook preBuild

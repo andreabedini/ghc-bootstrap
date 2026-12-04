@@ -7,7 +7,7 @@ part of the chain. The chain's [GHC 6.10.4](../ghc610/README.md) is built by
 
 ```sh
 nix-build -A ghc610mhs           # the compiler, linked and installed
-nix-build -A ghc610mhs.ghcPrim   # libraries/ghc-prim, compiled by it
+nix-build -A ghc610mhs.inst      # with its runtime and libraries; runs test/Hello.hs
 ```
 
 It is a stage-1 compiler, unregisterised via C, with no GHCi and no native
@@ -22,6 +22,32 @@ code generator. It runs on the MicroHs runtime.
 | `.hc` | `hc.nix` | the whole compiler as one C file, from a cold mhs compile (about 14 minutes) |
 | (itself) | `ghc.nix` | that C linked with the MicroHs runtime and `cbits/`, and a topdir |
 | `.ghcPrim` | `ghc-prim.nix` | `libraries/ghc-prim`, module by module |
+| `.rts` | `rts.nix` | the runtime system and libffi, by the tree's `rts/Makefile` with this compiler as `HC` |
+| `.integer`, `.base` | `library.nix` | those libraries, by `ghc -M` and one `ghc -c` per module |
+| `.inst` | `inst.nix` | the compiler with a `package.conf` of all of them; compiles and runs `test/Hello.hs` |
+
+## The runtime and the libraries
+
+`rts.nix` copies the tree to the path its `configure` recorded and runs the
+tree's own `rts/Makefile`, with this compiler for the Haskell and Cmm
+files. `genapply`, which writes `AutoApply.cmm`, is compiled by mhs with
+`genapply.patch` and `-DNO_REGS`, as the tree's Makefile does for an
+unregisterised build: genapply takes its argument registers from
+`MachRegs.h` when it is compiled, and this compiler passes every argument
+on the stack. The patch is separate from `utils.patch` so that changing it
+does not rebuild `.hc`.
+
+The libraries are built without Cabal. `cabal-modules.py` reads the modules
+from the `.cabal` file. `library.nix` compiles them the way 6.10.4's own
+build does: `ghc -M` writes the dependencies and make runs one `ghc -c` per
+module. `ghc --make` cannot build base: in one session that compiles
+`GHC.Word` and the `Foreign.Storable` boot loop, 6.10.4 panics with
+"tcIfaceGlobal (local): not found: GHC.Word.W#". The chain's 6.10.4 does
+the same, so this is 6.10.4's, not MicroHs's.
+
+`pkgconf.py` turns a package description in `ghc-pkg`'s input form into the
+`InstalledPackageInfo` that 6.10.4 reads from `package.conf`, as there is no
+`ghc-pkg` yet.
 
 ## The source tree without a GHC
 
@@ -66,7 +92,7 @@ imports. It comes first on the search path, ahead of `common/shims` and
 
 ## MicroHs fixes
 
-`mhs.nix` builds the chain's mhs again with three patches. The chain's own
+`mhs.nix` builds the chain's mhs again with four patches. The chain's own
 mhs is left unchanged, so nothing after it is rebuilt.
 
 - **0003, record update on a polymorphic type.** The update did nothing when
@@ -78,3 +104,7 @@ mhs is left unchanged, so nothing after it is rebuilt.
   0.17.0.0). Compiling ghc-prim's `GHC.Tuple` crashed.
 - **0005, the char and short peeks and pokes** that mhs counts as the
   runtime's but 0.17's runtime does not register. Fixed on master.
+- **0006, `Int8`, `Int16` and `Int32` wrap around** instead of raising
+  `Overflow`, as GHC's do. GHC's constant folding narrows literals with
+  `fromInteger` (`Literal.narrow32IntLit`), and compiling base's `GHC.Int`
+  panicked with "arithmetic overflow".
