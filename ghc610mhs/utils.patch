@@ -1,0 +1,145 @@
+GHC 6.10.4's genprimopcode and hsc2hs, for mhs: the post-AMP class layout
+(Functor/Applicative, fail in MonadFail, Alternative under MonadPlus),
+`not . f` for `not.f` (a record field selection to mhs), and what MicroHs's
+libraries lack: findExecutable (DirectoryCompat), rawSystem (RawSystem),
+catch (catchIOError), and bracket_ is Control.Exception's.
+
+--- a/utils/genprimopcode/ParserM.hs
++++ b/utils/genprimopcode/ParserM.hs
+@@ -21,6 +21,13 @@
+ -- Parser Monad
+ newtype ParserM a = ParserM (AlexInput -> St -> Either String (AlexInput, St, a))
+ 
++instance Functor ParserM where   -- mhs: the post-AMP Prelude
++    fmap f m = m >>= \a -> return (f a)
++
++instance Applicative ParserM where   -- mhs
++    pure a = ParserM $ \i s -> Right (i, s, a)
++    mf <*> ma = mf >>= \f -> ma >>= \a -> return (f a)
++
+ instance Monad ParserM where
+     ParserM m >>= k = ParserM $ \i s -> case m i s of
+                                             Right (i', s', x) ->
+@@ -28,7 +35,9 @@
+                                                     ParserM y -> y i' s'
+                                             Left err ->
+                                                 Left err
+-    return a = ParserM $ \i s -> Right (i, s, a)
++    return = pure
++
++instance MonadFail ParserM where   -- mhs: fail is MonadFail's
+     fail err = ParserM $ \_ _ -> Left err
+ 
+ run_parser :: ParserM a -> (String -> Either String a)
+--- a/utils/genprimopcode/Main.hs
++++ b/utils/genprimopcode/Main.hs
+@@ -490,7 +490,7 @@
+      ++ "import GHC.Prim (" ++ types ++ ")\n"
+      ++ unlines (concatMap f specs)
+      where
+-        specs = filter (not.dodgy) (filter is_primop entries)
++        specs = filter (not . dodgy) (filter is_primop entries)
+         tycons = foldr union [] $ map (tyconsIn . ty) specs
+         tycons' = filter (`notElem` ["()", "Bool"]) tycons
+         types = concat $ intersperse ", " tycons'
+--- a/utils/hsc2hs/Main.hs
++++ b/utils/hsc2hs/Main.hs
+@@ -15,6 +15,7 @@
+ #endif
+ 
+ import Control.Monad            ( MonadPlus(..), liftM, liftM2, when )
++import Control.Applicative      ( Alternative(..) )   -- mhs
+ import Data.Char                ( isAlpha, isAlphaNum, isSpace, isDigit,
+                                   toUpper, intToDigit, ord )
+ import Data.List                ( intersperse, isSuffixOf )
+@@ -24,7 +25,8 @@
+ import Foreign
+ import Foreign.C.String
+ #endif
+-import System.Directory         ( removeFile, doesFileExist, findExecutable )
++import System.Directory         ( removeFile, doesFileExist )
++import DirectoryCompat          ( findExecutable )   -- mhs: System.Directory lacks it
+ import System.Environment       ( getProgName, getArgs )
+ import System.Exit              ( ExitCode(..), exitWith )
+ import System.IO                ( hPutStr, hPutStrLn, stderr )
+@@ -35,12 +37,13 @@
+ #define HAVE_runProcess
+ #endif
+ 
+-import System.Cmd               ( rawSystem )
++import RawSystem                ( rawSystem )   -- mhs: System.Cmd lacks it
+ #ifndef HAVE_runProcess
+ import System.Cmd               ( system )
+ #endif
+ 
+ import IO                ( bracket_ )
++import System.IO.Error   ( catchIOError )   -- mhs
+ 
+ #ifndef BUILD_NHC
+ import Paths_hsc2hs as Main     ( getDataFileName, version )
+@@ -161,7 +164,7 @@
+     -- take only the last --template flag on the cmd line
+     let
+       (before,tpl:after) = break template_flag (reverse flags_w_tpl0)
+-      flags_w_tpl = reverse (before ++ tpl : filter (not.template_flag) after)
++      flags_w_tpl = reverse (before ++ tpl : filter (not . template_flag) after)
+ 
+     case (files, errs) of
+         (_, _)
+@@ -210,8 +213,16 @@
+     '\n' -> SourcePos name (line + 1)
+     _    -> pos
+ 
++-- mhs: Functor/Applicative superclasses, fail in MonadFail, Alternative
++-- under MonadPlus: the post-AMP class layout of mhs's Prelude.
++instance Functor Parser where
++    fmap f m = m >>= \a -> return (f a)
++
++instance Applicative Parser where
++    pure a = Parser $ \pos s -> Success pos [] s a
++    mf <*> ma = mf >>= \f -> ma >>= \a -> return (f a)
++
+ instance Monad Parser where
+-    return a = Parser $ \pos s -> Success pos [] s a
+     Parser m >>= k =
+         Parser $ \pos s -> case m pos s of
+             Success pos' out1 s' a -> case k a of
+@@ -220,15 +231,21 @@
+                         Success pos'' (out1++out2) imp'' b
+                     Failure pos'' msg -> Failure pos'' msg
+             Failure pos' msg -> Failure pos' msg
++
++instance MonadFail Parser where
+     fail msg = Parser $ \pos _ -> Failure pos msg
+ 
+-instance MonadPlus Parser where
+-    mzero                     = fail "mzero"
+-    Parser m `mplus` Parser n =
++instance Alternative Parser where
++    empty = fail "mzero"
++    Parser m <|> Parser n =
+         Parser $ \pos s -> case m pos s of
+             success@(Success _ _ _ _) -> success
+             Failure _ _               -> n pos s
+ 
++instance MonadPlus Parser where
++    mzero = empty
++    mplus = (<|>)
++
+ getPos :: Parser SourcePos
+ getPos = Parser $ \pos s -> Success pos [] s pos
+ 
+@@ -660,11 +677,11 @@
+ finallyRemove :: FilePath -> IO a -> IO a
+ finallyRemove fp act =
+   bracket_ (return fp)
+-           (const $ noisyRemove fp)
++           (noisyRemove fp)   -- mhs: Control.Exception's bracket_
+            act
+  where
+   noisyRemove fpath =
+-    catch (removeFile fpath)
++    catchIOError (removeFile fpath)   -- mhs: the Prelude has no catch
+           (\ e -> hPutStrLn stderr ("Failed to remove file " ++ fpath ++ "; error= " ++ show e))
+ 
+ onlyOne :: String -> IO a

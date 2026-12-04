@@ -1,3 +1,17 @@
+--- a/compiler/HsVersions.h
++++ b/compiler/HsVersions.h
+@@ -27,9 +27,9 @@
+ #ifndef __HADDOCK__
+ #if defined(__GLASGOW_HASKELL__) || !defined(__GLASGOW_HASKELL__)
+ #define GLOBAL_VAR(name,value,ty)  \
+-{-# NOINLINE name #-};             \
+ name :: IORef (ty);                \
+-name = Util.global (value);
++name = Util.global (value);        \
++{-# NOINLINE name #-}
+ #endif
+ #else /* __HADDOCK__ */
+ #define GLOBAL_VAR(name,value,ty)  \
 --- a/compiler/basicTypes/BasicTypes.lhs
 +++ b/compiler/basicTypes/BasicTypes.lhs
 @@ -60,6 +60,7 @@
@@ -248,16 +262,6 @@
  instance Monad m => Monad (DFM' m f) where
    DFM' f >>= k = DFM' (\l s -> do (a, s') <- f l s
                                    let DFM' f' = k a in f' l s')
---- a/compiler/cmm/MkZipCfgCmm.hs
-+++ b/compiler/cmm/MkZipCfgCmm.hs
-@@ -19,6 +19,7 @@
- 
- #include "HsVersions.h"
- 
-+import Prelude hiding ((<*>))  -- mhs: hide Prelude's, the module uses its own
- import BlockId
- import CmmExpr
- import Cmm ( GenCmm(..), GenCmmTop(..), CmmStatic, CmmInfo
 --- a/compiler/cmm/MkZipCfg.hs
 +++ b/compiler/cmm/MkZipCfg.hs
 @@ -18,7 +18,7 @@
@@ -278,6 +282,16 @@
  
  {-
  Note [Branch follows branch]
+--- a/compiler/cmm/MkZipCfgCmm.hs
++++ b/compiler/cmm/MkZipCfgCmm.hs
+@@ -19,6 +19,7 @@
+ 
+ #include "HsVersions.h"
+ 
++import Prelude hiding ((<*>))  -- mhs: hide Prelude's, the module uses its own
+ import BlockId
+ import CmmExpr
+ import Cmm ( GenCmm(..), GenCmmTop(..), CmmStatic, CmmInfo
 --- a/compiler/cmm/OptimizationFuel.hs
 +++ b/compiler/cmm/OptimizationFuel.hs
 @@ -86,6 +86,9 @@
@@ -420,17 +434,6 @@
  import Data.List
  
  {- 
---- a/compiler/cmm/ZipCfgCmmRep.hs
-+++ b/compiler/cmm/ZipCfgCmmRep.hs
-@@ -39,7 +39,7 @@
- import Maybes
- import Monad
- import Outputable
--import Prelude hiding (zip, unzip, last)
-+import Prelude hiding (zip, unzip, last, (<>), (<*>))
- import UniqSet
- import UniqSupply
- 
 --- a/compiler/cmm/ZipCfg.hs
 +++ b/compiler/cmm/ZipCfg.hs
 @@ -46,7 +46,7 @@
@@ -442,6 +445,17 @@
  
  -------------------------------------------------------------------------
  --               GENERIC ZIPPER-BASED CONTROL-FLOW GRAPH               --
+--- a/compiler/cmm/ZipCfgCmmRep.hs
++++ b/compiler/cmm/ZipCfgCmmRep.hs
+@@ -39,7 +39,7 @@
+ import Maybes
+ import Monad
+ import Outputable
+-import Prelude hiding (zip, unzip, last)
++import Prelude hiding (zip, unzip, last, (<>), (<*>))
+ import UniqSet
+ import UniqSupply
+ 
 --- a/compiler/cmm/ZipDataflow.hs
 +++ b/compiler/cmm/ZipDataflow.hs
 @@ -17,6 +17,7 @@
@@ -902,20 +916,6 @@
  import {-# SOURCE #-} HsExpr ( HsSplice, pprSplice )
  
  import Type
---- a/compiler/HsVersions.h
-+++ b/compiler/HsVersions.h
-@@ -27,9 +27,9 @@
- #ifndef __HADDOCK__
- #if defined(__GLASGOW_HASKELL__) || !defined(__GLASGOW_HASKELL__)
- #define GLOBAL_VAR(name,value,ty)  \
--{-# NOINLINE name #-};             \
- name :: IORef (ty);                \
--name = Util.global (value);
-+name = Util.global (value);        \
-+{-# NOINLINE name #-}
- #endif
- #else /* __HADDOCK__ */
- #define GLOBAL_VAR(name,value,ty)  \
 --- a/compiler/iface/BinIface.hs
 +++ b/compiler/iface/BinIface.hs
 @@ -13,6 +13,7 @@
@@ -1587,6 +1587,54 @@
  
  returnP :: a -> P a
  returnP a = a `seq` (P $ \s -> POk s a)
+--- a/compiler/parser/Parser.y.pp.source
++++ b/compiler/parser/Parser.y.pp.source
+@@ -770,8 +770,8 @@
+ 		       Located RdrName, 
+ 		       [LHsTyVarBndr RdrName],
+ 		       [LHsType RdrName]) }
+-	: context '=>' type		{% checkTyClHdr $1         $3 >>= return.LL }
+-	| type				{% checkTyClHdr (noLoc []) $1 >>= return.L1 }
++	: context '=>' type		{% checkTyClHdr $1         $3 >>= return . LL }
++	| type				{% checkTyClHdr (noLoc []) $1 >>= return . L1 }
+ 
+ -----------------------------------------------------------------------------
+ -- Stand-alone deriving
+@@ -932,12 +932,12 @@
+ 
+ fdecl :: { LHsDecl RdrName }
+ fdecl : 'import' callconv safety fspec
+-		{% mkImport $2 $3 (unLoc $4) >>= return.LL }
++		{% mkImport $2 $3 (unLoc $4) >>= return . LL }
+       | 'import' callconv        fspec		
+ 		{% do { d <- mkImport $2 (PlaySafe False) (unLoc $3);
+ 			return (LL d) } }
+       | 'export' callconv fspec
+-		{% mkExport $2 (unLoc $3) >>= return.LL }
++		{% mkExport $2 (unLoc $3) >>= return . LL }
+ 
+ callconv :: { CallConv }
+ 	  : 'stdcall'			{ CCall  StdCallConv }
+@@ -1184,14 +1184,14 @@
+ --	C t1 t2 %: D Int
+ -- in which case C really would be a type constructor.  We can't resolve this
+ -- ambiguity till we come across the constructor oprerator :% (or not, more usually)
+-	: btype				{% mkPrefixCon $1 [] >>= return.LL }
+-	| oqtycon '{' '}' 		{% mkRecCon $1 [] >>= return.LL }
+-	| oqtycon '{' fielddecls '}' 	{% mkRecCon $1 $3 >>= return.LL }
++	: btype				{% mkPrefixCon $1 [] >>= return . LL }
++	| oqtycon '{' '}' 		{% mkRecCon $1 [] >>= return . LL }
++	| oqtycon '{' fielddecls '}' 	{% mkRecCon $1 $3 >>= return . LL }
+ 	| btype conop btype		{ LL ($2, InfixCon $1 $3) }
+ 
+ constr_stuff_record :: { Located (Located RdrName, HsConDeclDetails RdrName) }
+-	: oqtycon '{' '}' 		{% mkRecCon $1 [] >>= return.sL (comb2 $1 $>) }
+-	| oqtycon '{' fielddecls '}' 	{% mkRecCon $1 $3 >>= return.sL (comb2 $1 $>) }
++	: oqtycon '{' '}' 		{% mkRecCon $1 [] >>= return . sL (comb2 $1 $>) }
++	| oqtycon '{' fielddecls '}' 	{% mkRecCon $1 $3 >>= return . sL (comb2 $1 $>) }
+ 
+ fielddecls :: { [([Located RdrName], LBangType RdrName, Maybe (LHsDoc RdrName))] }
+ 	: fielddecl maybe_docnext ',' maybe_docprev fielddecls { addFieldDoc (unLoc $1) $4 : addFieldDocs $5 $2 }
 --- a/compiler/parser/ParserCoreUtils.hs
 +++ b/compiler/parser/ParserCoreUtils.hs
 @@ -1,6 +1,7 @@
@@ -2954,6 +3002,16 @@
  import Distribution.Version (Version(..))
  
  import qualified System.Info (compilerName)
+--- a/libraries/Cabal/Distribution/Package.hs
++++ b/libraries/Cabal/Distribution/Package.hs
+@@ -57,6 +57,7 @@
+         PackageFixedDeps(..),
+   ) where
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import Distribution.Version
+          ( Version(..), VersionRange(AnyVersion,ThisVersion), notThisVersion )
+ 
 --- a/libraries/Cabal/Distribution/PackageDescription/Parse.hs
 +++ b/libraries/Cabal/Distribution/PackageDescription/Parse.hs
 @@ -60,6 +60,7 @@
@@ -2974,16 +3032,6 @@
  instance Monad m => Monad (StT s m) where
      return a = StT (\s -> return (a,s))
      StT f >>= g = StT $ \s -> do
---- a/libraries/Cabal/Distribution/Package.hs
-+++ b/libraries/Cabal/Distribution/Package.hs
-@@ -57,6 +57,7 @@
-         PackageFixedDeps(..),
-   ) where
- 
-+import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
- import Distribution.Version
-          ( Version(..), VersionRange(AnyVersion,ThisVersion), notThisVersion )
- 
 --- a/libraries/Cabal/Distribution/ParseUtils.hs
 +++ b/libraries/Cabal/Distribution/ParseUtils.hs
 @@ -66,6 +66,7 @@
@@ -3012,6 +3060,18 @@
  
  catchParseError :: ParseResult a -> (PError -> ParseResult a)
                  -> ParseResult a
+--- a/libraries/Cabal/Distribution/Simple.hs
++++ b/libraries/Cabal/Distribution/Simple.hs
+@@ -122,7 +122,8 @@
+ -- Base
+ import System.Environment(getArgs,getProgName)
+ import System.Directory(removeFile, doesFileExist,
+-                        doesDirectoryExist, removeDirectoryRecursive)
++                        doesDirectoryExist)
++import DirectoryCompat ( removeDirectoryRecursive )
+ import System.Exit
+ 
+ import Control.Monad   (when)
 --- a/libraries/Cabal/Distribution/Simple/Command.hs
 +++ b/libraries/Cabal/Distribution/Simple/Command.hs
 @@ -186,11 +186,11 @@
@@ -3067,18 +3127,6 @@
  import Distribution.Compat.CopyFile
           ( copyFile )
  import Control.Monad ( when, unless )
---- a/libraries/Cabal/Distribution/Simple.hs
-+++ b/libraries/Cabal/Distribution/Simple.hs
-@@ -122,7 +122,8 @@
- -- Base
- import System.Environment(getArgs,getProgName)
- import System.Directory(removeFile, doesFileExist,
--                        doesDirectoryExist, removeDirectoryRecursive)
-+                        doesDirectoryExist)
-+import DirectoryCompat ( removeDirectoryRecursive )
- import System.Exit
- 
- import Control.Monad   (when)
 --- a/libraries/Cabal/Distribution/Simple/Hugs.hs
 +++ b/libraries/Cabal/Distribution/Simple/Hugs.hs
 @@ -83,8 +83,8 @@
@@ -3092,6 +3140,17 @@
  import Distribution.Compat.Exception
  
  -- -----------------------------------------------------------------------------
+--- a/libraries/Cabal/Distribution/Simple/Install.hs
++++ b/libraries/Cabal/Distribution/Simple/Install.hs
+@@ -186,7 +186,7 @@
+     , let destFile = destIncludeDir </> relFile
+           destDir  = takeDirectory destFile ]
+   where
+-   relincdirs = "." : filter (not.isAbsolute) (includeDirs lbi)
++   relincdirs = "." : filter (not . isAbsolute) (includeDirs lbi)
+    lbi = libBuildInfo lib
+ 
+    findInc []         file = die ("can't find include file " ++ file)
 --- a/libraries/Cabal/Distribution/Simple/InstallDirs.hs
 +++ b/libraries/Cabal/Distribution/Simple/InstallDirs.hs
 @@ -73,7 +73,8 @@
@@ -3104,17 +3163,6 @@
  import System.FilePath ((</>), isPathSeparator, pathSeparator)
  #if __HUGS__ || __GLASGOW_HASKELL__ > 606
  import System.FilePath (dropDrive)
---- a/libraries/Cabal/Distribution/Simple/Install.hs
-+++ b/libraries/Cabal/Distribution/Simple/Install.hs
-@@ -186,7 +186,7 @@
-     , let destFile = destIncludeDir </> relFile
-           destDir  = takeDirectory destFile ]
-   where
--   relincdirs = "." : filter (not.isAbsolute) (includeDirs lbi)
-+   relincdirs = "." : filter (not . isAbsolute) (includeDirs lbi)
-    lbi = libBuildInfo lib
- 
-    findInc []         file = die ("can't find include file " ++ file)
 --- a/libraries/Cabal/Distribution/Simple/PreProcess.hs
 +++ b/libraries/Cabal/Distribution/Simple/PreProcess.hs
 @@ -91,7 +91,8 @@

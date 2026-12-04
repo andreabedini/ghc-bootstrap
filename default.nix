@@ -34,6 +34,10 @@
 #                          Each GHC is the newest release whose configure accepts the
 #                          one before as the bootstrapping compiler.
 #
+#   nix-build -A ghc610mhs GHC 6.10.4's compiler compiled by mhs, with no 6.2.2 or 6.6: a
+#                          probe of a shorter chain, not part of this one (ghc610mhs/:
+#                          .mhs .tree .hc .ghcPrim)
+#
 # The packages live in their own scope (lib.makeScope): inside it, callPackage
 # resolves hugs, mhs, cpphs, happy and ghc622 to these, not to nixpkgs'
 # packages of the same names. Inputs are the tarballs and commits listed in
@@ -54,6 +58,7 @@ pkgs.lib.makeScope pkgs.newScope (self: {
   ghc622 = self.callPackage ./ghc622 { };
   ghc66 = self.callPackage ./ghc66 { };
   ghc610 = self.callPackage ./ghc610 { };
+  ghc610mhs = self.callPackage ./ghc610mhs { };
   ghc612 = self.callPackage ./ghc612 { };
   ghc74 = self.callPackage ./ghc74 { };
   ghc78 = self.callPackage ./ghc78 { };
