@@ -1,0 +1,3243 @@
+--- a/compiler/basicTypes/BasicTypes.lhs
++++ b/compiler/basicTypes/BasicTypes.lhs
+@@ -60,6 +60,7 @@
+ 	SuccessFlag(..), succeeded, failed, successIf
+    ) where
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import FastString
+ import Outputable
+ \end{code}
+--- a/compiler/basicTypes/Module.lhs
++++ b/compiler/basicTypes/Module.lhs
+@@ -70,6 +70,7 @@
+ 	emptyModuleSet, mkModuleSet, moduleSetElts, extendModuleSet, elemModuleSet
+     ) where
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import Outputable
+ import qualified Pretty
+ import Unique
+--- a/compiler/basicTypes/Name.lhs
++++ b/compiler/basicTypes/Name.lhs
+@@ -69,6 +69,7 @@
+ 	module OccName
+     ) where
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import {-# SOURCE #-} TypeRep( TyThing )
+ 
+ import OccName
+--- a/compiler/basicTypes/NewDemand.lhs
++++ b/compiler/basicTypes/NewDemand.lhs
+@@ -25,6 +25,7 @@
+ 
+ #include "HsVersions.h"
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import StaticFlags
+ import BasicTypes
+ import VarEnv
+--- a/compiler/basicTypes/OccName.lhs
++++ b/compiler/basicTypes/OccName.lhs
+@@ -92,6 +92,7 @@
+ 	startsVarSym, startsVarId, startsConSym, startsConId
+     ) where
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import Util
+ import Unique
+ import BasicTypes
+--- a/compiler/basicTypes/RdrName.lhs
++++ b/compiler/basicTypes/RdrName.lhs
+@@ -60,6 +60,7 @@
+ 
+ #include "HsVersions.h"
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import Module
+ import Name
+ import Maybes
+--- a/compiler/basicTypes/SrcLoc.lhs
++++ b/compiler/basicTypes/SrcLoc.lhs
+@@ -69,6 +69,7 @@
+         spans, isSubspanOf
+     ) where
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import Util
+ import Outputable
+ import FastString
+--- a/compiler/basicTypes/UniqSupply.lhs
++++ b/compiler/basicTypes/UniqSupply.lhs
+@@ -113,6 +113,7 @@
+ -- | A monad which just gives the ability to obtain 'Unique's
+ newtype UniqSM result = USM { unUSM :: UniqSupply -> (result, UniqSupply) }
+ 
++instance MonadFail UniqSM where { fail s = error s }
+ instance Monad UniqSM where
+   return = returnUs
+   (>>=) = thenUs
+--- a/compiler/basicTypes/Unique.lhs
++++ b/compiler/basicTypes/Unique.lhs
+@@ -56,13 +56,15 @@
+ 
+ #include "HsVersions.h"
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import BasicTypes
+ import FastTypes
+ import FastString
+ import Outputable
+ import StaticFlags
+ 
+-#if defined(__GLASGOW_HASKELL__)
++-- mhs: the portable branch; MicroHs has no "..."# literals
++#if 0
+ --just for implementing a fast [0,61) -> Char function
+ import GHC.Exts (indexCharOffAddr#, Char(..))
+ #else
+@@ -263,7 +265,7 @@
+ 
+     chooseChar62 :: FastInt -> Char
+     {-# INLINE chooseChar62 #-}
+-#if defined(__GLASGOW_HASKELL__)
++#if 0
+     --then FastInt == Int#
+     chooseChar62 n = C# (indexCharOffAddr# chars62 n)
+     chars62 = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"#
+--- a/compiler/cmm/CLabel.hs
++++ b/compiler/cmm/CLabel.hs
+@@ -114,6 +114,7 @@
+ 
+ #include "HsVersions.h"
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import StaticFlags
+ import BasicTypes
+ import Literal
+--- a/compiler/cmm/CmmCvt.hs
++++ b/compiler/cmm/CmmCvt.hs
+@@ -4,6 +4,7 @@
+   ( cmmToZgraph, cmmOfZgraph )
+ where
+ 
++import Prelude hiding ((<*>))  -- mhs: hide Prelude's, the module uses its own
+ import BlockId
+ import Cmm
+ import CmmExpr
+--- a/compiler/cmm/CmmLint.hs
++++ b/compiler/cmm/CmmLint.hs
+@@ -16,6 +16,7 @@
+   cmmLint, cmmLintTop
+   ) where
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import BlockId
+ import Cmm
+ import CLabel
+@@ -173,6 +174,9 @@
+ 
+ newtype CmmLint a = CmmLint { unCL :: Either SDoc a }
+ 
++instance Functor CmmLint where { fmap f m = m >>= \x -> return (f x) }
++instance Applicative CmmLint where { pure x = return x; mf <*> mx = mf >>= \f -> mx >>= \x -> return (f x) }
++instance MonadFail CmmLint where { fail s = error s }
+ instance Monad CmmLint where
+   CmmLint m >>= k = CmmLint $ case m of 
+ 				Left e -> Left e
+--- a/compiler/cmm/CmmParse.y.source
++++ b/compiler/cmm/CmmParse.y.source
+@@ -16,6 +16,7 @@
+ 
+ module CmmParse ( parseCmmFile ) where
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import CgMonad
+ import CgHeapery
+ import CgUtils
+@@ -571,7 +572,7 @@
+ section s	 = OtherSection s
+ 
+ mkString :: String -> CmmStatic
+-mkString s = CmmString (map (fromIntegral.ord) s)
++mkString s = CmmString (map (fromIntegral . ord) s)
+ 
+ -- mkMachOp infers the type of the MachOp from the type of its first
+ -- argument.  We assume that this is correct: for MachOps that don't have
+@@ -796,6 +797,9 @@
+ returnExtFC a = EC $ \e s -> return (s, a)
+ thenExtFC (EC m) k = EC $ \e s -> do (s',r) <- m e s; unEC (k r) e s'
+ 
++instance Functor ExtFCode where { fmap f m = m >>= \x -> return (f x) }
++instance Applicative ExtFCode where { pure x = return x; mf <*> mx = mf >>= \f -> mx >>= \x -> return (f x) }
++instance MonadFail ExtFCode where { fail s = error s }
+ instance Monad ExtFCode where
+   (>>=) = thenExtFC
+   return = returnExtFC
+--- a/compiler/cmm/CmmProcPointZ.hs
++++ b/compiler/cmm/CmmProcPointZ.hs
+@@ -6,7 +6,7 @@
+     )
+ where
+ 
+-import Prelude hiding (zip, unzip, last)
++import Prelude hiding (zip, unzip, last, (<>), (<*>))
+ 
+ import BlockId
+ import CLabel
+--- a/compiler/cmm/CmmSpillReload.hs
++++ b/compiler/cmm/CmmSpillReload.hs
+@@ -35,7 +35,7 @@
+ import UniqSet
+ 
+ import Maybe
+-import Prelude hiding (zip)
++import Prelude hiding (zip, (<*>))
+ 
+ -- The point of this module is to insert spills and reloads to
+ -- establish the invariant that at a call (or at any proc point with
+--- a/compiler/cmm/CmmTx.hs
++++ b/compiler/cmm/CmmTx.hs
+@@ -53,6 +53,8 @@
+ instance Functor TxRes where
+   fmap f (TxRes ch a) = TxRes ch (f a)
+ 
++instance Applicative TxRes where { pure x = return x; mf <*> mx = mf >>= \f -> mx >>= \x -> return (f x) }
++instance MonadFail TxRes where { fail s = error s }
+ instance Monad TxRes where
+     return = TxRes NoChange
+     (TxRes NoChange a) >>= k = k a
+--- a/compiler/cmm/DFMonad.hs
++++ b/compiler/cmm/DFMonad.hs
+@@ -12,6 +12,7 @@
+     )
+ where
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import BlockId
+ import CmmTx
+ import PprCmm()
+@@ -197,6 +198,9 @@
+ freshBlockId :: String -> DFM f BlockId
+ freshBlockId _s = getUniqueM >>= return . BlockId
+ 
++instance Monad m => Functor (DFM' m f) where { fmap f m = m >>= \x -> return (f x) }
++instance Monad m => Applicative (DFM' m f) where { pure x = return x; mf <*> mx = mf >>= \f -> mx >>= \x -> return (f x) }
++instance Monad m => MonadFail (DFM' m f) where { fail s = error s }
+ instance Monad m => Monad (DFM' m f) where
+   DFM' f >>= k = DFM' (\l s -> do (a, s') <- f l s
+                                   let DFM' f' = k a in f' l s')
+--- a/compiler/cmm/MkZipCfgCmm.hs
++++ b/compiler/cmm/MkZipCfgCmm.hs
+@@ -19,6 +19,7 @@
+ 
+ #include "HsVersions.h"
+ 
++import Prelude hiding ((<*>))  -- mhs: hide Prelude's, the module uses its own
+ import BlockId
+ import CmmExpr
+ import Cmm ( GenCmm(..), GenCmmTop(..), CmmStatic, CmmInfo
+--- a/compiler/cmm/MkZipCfg.hs
++++ b/compiler/cmm/MkZipCfg.hs
+@@ -18,7 +18,7 @@
+ import UniqSupply
+ import Util
+ 
+-import Prelude hiding (zip, unzip, last)
++import Prelude hiding (zip, unzip, last, (<*>))
+ 
+ #include "HsVersions.h"
+ 
+@@ -341,7 +341,7 @@
+     where u (ZLast LastExit)                       = return ()
+           u (ZLast (LastOther l)) | isBranchNode l = return ()
+                                     -- Note [Branch follows branch]
+-          u tail = fail ("unreachable code: " ++ showSDoc (ppr tail))
++          u tail = error ("unreachable code: " ++ showSDoc (ppr tail))  -- mhs: was fail; Monad m has no fail (dead: debugIsOn is False)
+ 
+ {-
+ Note [Branch follows branch]
+--- a/compiler/cmm/OptimizationFuel.hs
++++ b/compiler/cmm/OptimizationFuel.hs
+@@ -86,6 +86,9 @@
+        writeIORef (fuel_ref fs) fuel'
+        return a
+ 
++instance Functor FuelMonad where { fmap f m = m >>= \x -> return (f x) }
++instance Applicative FuelMonad where { pure x = return x; mf <*> mx = mf >>= \f -> mx >>= \x -> return (f x) }
++instance MonadFail FuelMonad where { fail s = error s }
+ instance Monad FuelMonad where
+   FuelMonad f >>= k = FuelMonad (\s -> do (a, s') <- f s
+                                           let FuelMonad f' = k a in (f' s'))
+--- a/compiler/cmm/PprC.hs
++++ b/compiler/cmm/PprC.hs
+@@ -33,6 +33,7 @@
+ #include "HsVersions.h"
+ 
+ -- Cmm stuff
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import BlockId
+ import Cmm
+ import PprCmm	()	-- Instances only
+@@ -61,6 +62,7 @@
+ import Data.Word
+ 
+ import Data.Array.ST
++import GhcCompat ( castFloatToInt, castDoubleToInts )  -- mhs
+ import Control.Monad.ST
+ 
+ #if x86_64_TARGET_ARCH
+@@ -858,6 +860,9 @@
+ type TEState = (UniqSet LocalReg, FiniteMap CLabel ())
+ newtype TE a = TE { unTE :: TEState -> (a, TEState) }
+ 
++instance Functor TE where { fmap f m = m >>= \x -> return (f x) }
++instance Applicative TE where { pure x = return x; mf <*> mx = mf >>= \f -> mx >>= \x -> return (f x) }
++instance MonadFail TE where { fail s = error s }
+ instance Monad TE where
+    TE m >>= k  = TE $ \s -> case m s of (a, s') -> unTE (k a) s'
+    return a    = TE $ \s -> (a, s)
+@@ -887,8 +892,8 @@
+ te_Stmt :: CmmStmt -> TE ()
+ te_Stmt (CmmAssign r e)		= te_Reg r >> te_Expr e
+ te_Stmt (CmmStore l r)		= te_Expr l >> te_Expr r
+-te_Stmt (CmmCall _ rs es _ _)	= mapM_ (te_temp.kindlessCmm) rs >>
+-				  mapM_ (te_Expr.kindlessCmm) es
++te_Stmt (CmmCall _ rs es _ _)	= mapM_ (te_temp . kindlessCmm) rs >>
++				  mapM_ (te_Expr . kindlessCmm) es
+ te_Stmt (CmmCondBranch e _)	= te_Expr e
+ te_Stmt (CmmSwitch e _)		= te_Expr e
+ te_Stmt (CmmJump e _)		= te_Expr e
+@@ -991,44 +996,19 @@
+   | machRepByteWidth F64 == wORD_SIZE      = False
+   | otherwise = panic "big_doubles"
+ 
+-castFloatToIntArray :: STUArray s Int Float -> ST s (STUArray s Int Int)
+-castFloatToIntArray = castSTUArray
+-
+-castDoubleToIntArray :: STUArray s Int Double -> ST s (STUArray s Int Int)
+-castDoubleToIntArray = castSTUArray
++-- mhs: the original wrote the float into an unboxed ST array and read the
++-- bits back as Ints through castSTUArray, which MicroHs does not have;
++-- GhcCompat's casts (as 6.2.2's patch 0018) go through Data.Float/Data.Double.
+ 
+ -- floats are always 1 word
+ floatToWord :: Rational -> CmmLit
+ floatToWord r
+-  = runST (do
+-	arr <- newArray_ ((0::Int),0)
+-	writeArray arr 0 (fromRational r)
+-	arr' <- castFloatToIntArray arr
+-	i <- readArray arr' 0
+-	return (CmmInt (toInteger i) wordRep)
+-    )
++  = CmmInt (toInteger (castFloatToInt (fromRational r))) wordRep
+ 
+ doubleToWords :: Rational -> [CmmLit]
+ doubleToWords r
+-  | big_doubles				-- doubles are 2 words
+-  = runST (do
+-	arr <- newArray_ ((0::Int),1)
+-	writeArray arr 0 (fromRational r)
+-	arr' <- castDoubleToIntArray arr
+-	i1 <- readArray arr' 0
+-	i2 <- readArray arr' 1
+-	return [ CmmInt (toInteger i1) wordRep
+-	       , CmmInt (toInteger i2) wordRep
+-	       ]
+-    )
+-  | otherwise				-- doubles are 1 word
+-  = runST (do
+-	arr <- newArray_ ((0::Int),0)
+-	writeArray arr 0 (fromRational r)
+-	arr' <- castDoubleToIntArray arr
+-	i <- readArray arr' 0
+-	return [ CmmInt (toInteger i) wordRep ]
+-    )
++  = [ CmmInt (toInteger i) wordRep
++    | i <- castDoubleToInts big_doubles (fromRational r) ]
+ 
+ -- ---------------------------------------------------------------------------
+ -- Utils
+--- a/compiler/cmm/PprCmm.hs
++++ b/compiler/cmm/PprCmm.hs
+@@ -37,6 +37,7 @@
+     )
+ where
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import BlockId
+ import Cmm
+ import CmmUtils
+@@ -358,7 +359,7 @@
+ 
+       caseify :: [(Int,Maybe BlockId)] -> SDoc
+       caseify ixs@((_,Nothing):_)
+-        = ptext (sLit "/* impossible: ") <> hcat (intersperse comma (map (int.fst) ixs))
++        = ptext (sLit "/* impossible: ") <> hcat (intersperse comma (map (int . fst) ixs))
+ 		<> ptext (sLit " */")
+       caseify as 
+         = let (is,ids) = unzip as 
+--- a/compiler/cmm/PprCmmZ.hs
++++ b/compiler/cmm/PprCmmZ.hs
+@@ -4,6 +4,7 @@
+     )
+ where
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import BlockId
+ import Cmm
+ import CmmExpr
+--- a/compiler/cmm/StackPlacements.hs
++++ b/compiler/cmm/StackPlacements.hs
+@@ -12,7 +12,7 @@
+ import Outputable
+ import Unique
+ 
+-import Prelude hiding (pi)
++import Prelude hiding (pi, (<>))
+ import Data.List
+ 
+ {- 
+--- a/compiler/cmm/ZipCfgCmmRep.hs
++++ b/compiler/cmm/ZipCfgCmmRep.hs
+@@ -39,7 +39,7 @@
+ import Maybes
+ import Monad
+ import Outputable
+-import Prelude hiding (zip, unzip, last)
++import Prelude hiding (zip, unzip, last, (<>), (<*>))
+ import UniqSet
+ import UniqSupply
+ 
+--- a/compiler/cmm/ZipCfg.hs
++++ b/compiler/cmm/ZipCfg.hs
+@@ -46,7 +46,7 @@
+ import UniqSet
+ 
+ import Maybe
+-import Prelude hiding (zip, unzip, last)
++import Prelude hiding (zip, unzip, last, (<>))
+ 
+ -------------------------------------------------------------------------
+ --               GENERIC ZIPPER-BASED CONTROL-FLOW GRAPH               --
+--- a/compiler/cmm/ZipDataflow.hs
++++ b/compiler/cmm/ZipDataflow.hs
+@@ -17,6 +17,7 @@
+     )
+ where
+ 
++import Prelude hiding ((<>), (<*>))  -- mhs: hide Prelude's, the module uses its own
+ import BlockId
+ import CmmTx
+ import DFMonad
+--- a/compiler/codeGen/CgCallConv.hs
++++ b/compiler/codeGen/CgCallConv.hs
+@@ -351,7 +351,7 @@
+ 	-- For returning unboxed tuples etc, 
+ 	-- we use all regs
+  where 
+-       non_void_args = filter ((/= VoidArg).fst) args
++       non_void_args = filter ((/= VoidArg) . fst) args
+ 
+ assign_regs :: [(CgRep,a)]     	-- Arg or result values to assign
+ 	    -> AvailRegs	-- Regs still avail: Vanilla, Float, Double, Longs
+--- a/compiler/codeGen/CgCase.lhs
++++ b/compiler/codeGen/CgCase.lhs
+@@ -164,7 +164,7 @@
+     do	--  *must* be an unboxed tuple alt.
+ 	-- exactly like the cgInlinePrimOp case for unboxed tuple alts..
+ 	{ res_tmps <- mapFCs bindNewToTemp non_void_res_ids
+-	; let res_hints = map (typeHint.idType) non_void_res_ids
++	; let res_hints = map (typeHint . idType) non_void_res_ids
+ 	; cgForeignCall (zipWith CmmKinded res_tmps res_hints) fcall args live_in_alts
+ 	; cgExpr rhs }
+   where
+--- a/compiler/codeGen/CgClosure.lhs
++++ b/compiler/codeGen/CgClosure.lhs
+@@ -24,6 +24,7 @@
+ 
+ #include "HsVersions.h"
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import {-# SOURCE #-} CgExpr ( cgExpr )
+ 
+ import CgMonad
+--- a/compiler/codeGen/CgExpr.lhs
++++ b/compiler/codeGen/CgExpr.lhs
+@@ -133,7 +133,7 @@
+                  then assignPtrTemp arg
+                  else assignNonPtrTemp arg
+                      | (arg, stg_arg) <- arg_exprs]
+-    let	arg_hints = zipWith CmmKinded arg_tmps (map (typeHint.stgArgType) stg_args)
++    let	arg_hints = zipWith CmmKinded arg_tmps (map (typeHint . stgArgType) stg_args)
+     {-
+ 	Now, allocate some result regs.
+     -}
+--- a/compiler/codeGen/CgForeignCall.hs
++++ b/compiler/codeGen/CgForeignCall.hs
+@@ -65,7 +65,7 @@
+ 	               nonVoidArg rep]
+ 
+ 	arg_hints = zipWith CmmKinded
+-                      arg_exprs (map (typeHint.stgArgType) stg_args)
++                      arg_exprs (map (typeHint . stgArgType) stg_args)
+   -- in
+   emitForeignCall results fcall arg_hints live
+ 
+@@ -94,7 +94,7 @@
+ 	-- attach this info to the CLabel here, and the CLabel pretty printer
+ 	-- will generate the suffix when the label is printed.
+       call_size
+-	| StdCallConv <- cconv = Just (sum (map (arg_size.cmmExprRep.kindlessCmm) args))
++	| StdCallConv <- cconv = Just (sum (map (arg_size . cmmExprRep . kindlessCmm) args))
+ 	| otherwise            = Nothing
+ 
+ 	-- ToDo: this might not be correct for 64-bit API
+--- a/compiler/codeGen/CgMonad.lhs
++++ b/compiler/codeGen/CgMonad.lhs
+@@ -379,6 +379,9 @@
+ newtype FCode a = FCode (CgInfoDownwards -> CgState -> (a, CgState))
+ type Code       = FCode ()
+ 
++instance Functor FCode where { fmap f m = m >>= \x -> return (f x) }
++instance Applicative FCode where { pure x = return x; mf <*> mx = mf >>= \f -> mx >>= \x -> return (f x) }
++instance MonadFail FCode where { fail s = error s }
+ instance Monad FCode where
+ 	(>>=) = thenFC
+ 	return = returnFC
+--- a/compiler/codeGen/CgUtils.hs
++++ b/compiler/codeGen/CgUtils.hs
+@@ -586,7 +586,7 @@
+ mkStringCLit :: String -> FCode CmmLit
+ -- Make a global definition for the string,
+ -- and return its label
+-mkStringCLit str = mkByteStringCLit (map (fromIntegral.ord) str)
++mkStringCLit str = mkByteStringCLit (map (fromIntegral . ord) str)
+ 
+ mkByteStringCLit :: [Word8] -> FCode CmmLit
+ mkByteStringCLit bytes
+--- a/compiler/codeGen/ClosureInfo.lhs
++++ b/compiler/codeGen/ClosureInfo.lhs
+@@ -67,6 +67,7 @@
+ #include "HsVersions.h"
+ 
+ --import CgUtils
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import StgSyn
+ import SMRep
+ 
+--- a/compiler/coreSyn/CoreLint.lhs
++++ b/compiler/coreSyn/CoreLint.lhs
+@@ -613,9 +613,12 @@
+ Here we substitute 'ty' for 'a' in 'body', on the fly.
+ -}
+ 
++instance Functor LintM where { fmap f m = m >>= \x -> return (f x) }
++instance Applicative LintM where { pure x = return x; mf <*> mx = mf >>= \f -> mx >>= \x -> return (f x) }
++instance MonadFail LintM where
++  fail err = LintM (\ loc subst errs -> (Nothing, addErr subst errs (text err) loc))
+ instance Monad LintM where
+   return x = LintM (\ _   _     errs -> (Just x, errs))
+-  fail err = LintM (\ loc subst errs -> (Nothing, addErr subst errs (text err) loc))
+   m >>= k  = LintM (\ loc subst errs -> 
+                        let (res, errs') = unLintM m loc subst errs in
+                          case res of
+--- a/compiler/coreSyn/CorePrep.lhs
++++ b/compiler/coreSyn/CorePrep.lhs
+@@ -11,6 +11,7 @@
+ 
+ #include "HsVersions.h"
+ 
++import Prelude hiding ((<$>))  -- mhs: hide Prelude's, the module uses its own
+ import CoreUtils hiding (exprIsTrivial)
+ import CoreFVs
+ import CoreLint
+--- a/compiler/coreSyn/CoreSubst.lhs
++++ b/compiler/coreSyn/CoreSubst.lhs
+@@ -29,6 +29,7 @@
+ 
+ #include "HsVersions.h"
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import CoreSyn
+ import CoreFVs
+ import CoreUtils
+--- a/compiler/coreSyn/CoreSyn.lhs
++++ b/compiler/coreSyn/CoreSyn.lhs
+@@ -66,6 +66,7 @@
+ 
+ #include "HsVersions.h"
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import CostCentre
+ import Var
+ import Type
+--- a/compiler/coreSyn/CoreUtils.lhs
++++ b/compiler/coreSyn/CoreUtils.lhs
+@@ -50,6 +50,7 @@
+ 
+ #include "HsVersions.h"
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import CoreSyn
+ import CoreFVs
+ import PprCore
+--- a/compiler/coreSyn/MkCore.lhs
++++ b/compiler/coreSyn/MkCore.lhs
+@@ -579,10 +579,10 @@
+                                                         -- the body of that worker
+             -> m CoreExpr
+ mkBuildExpr elt_ty mk_build_inside = do
+-    [n_tyvar] <- newTyVars [alphaTyVar]
++    ~[n_tyvar] <- newTyVars [alphaTyVar]  -- mhs: lazy, so no MonadFail m (fail was error)
+     let n_ty = mkTyVarTy n_tyvar
+         c_ty = mkFunTys [elt_ty, n_ty] n_ty
+-    [c, n] <- sequence [mkSysLocalM (fsLit "c") c_ty, mkSysLocalM (fsLit "n") n_ty]
++    ~[c, n] <- sequence [mkSysLocalM (fsLit "c") c_ty, mkSysLocalM (fsLit "n") n_ty]
+     
+     build_inside <- mk_build_inside (c, c_ty) (n, n_ty)
+     
+--- a/compiler/coreSyn/MkExternalCore.lhs
++++ b/compiler/coreSyn/MkExternalCore.lhs
+@@ -8,6 +8,7 @@
+ 
+ #include "HsVersions.h"
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import qualified ExternalCore as C
+ import Module
+ import CoreSyn
+@@ -38,7 +39,7 @@
+  = (do handle <- openFile corename WriteMode
+        hPutStrLn handle (show (mkExternalCore cg_guts))      
+        hClose handle)
+-   `catch` (\_ -> pprPanic "Failed to open or write external core output file"
++   `catchIOError` (\_ -> pprPanic "Failed to open or write external core output file"
+                            (text corename))
+    where corename = extCoreName dflags
+ emitExternalCore _ _
+@@ -48,6 +49,9 @@
+ -- Reinventing the Reader monad; whee.
+ newtype CoreM a = CoreM (CoreState -> (CoreState, a))
+ type CoreState = Module
++instance Functor CoreM where { fmap f m = m >>= \x -> return (f x) }
++instance Applicative CoreM where { pure x = return x; mf <*> mx = mf >>= \f -> mx >>= \x -> return (f x) }
++instance MonadFail CoreM where { fail s = error s }
+ instance Monad CoreM where
+   (CoreM m) >>= f = CoreM (\ s -> case m s of
+                                     (s',r) -> case f r of
+@@ -88,7 +92,7 @@
+                   (case newTyConCo_maybe tcon of
+                      Just co -> qtc co
+                      Nothing       -> pprPanic ("MkExternalCore: newtype tcon\
+-                                       should have a coercion: ") (ppr tcon))
++                                       \should have a coercion: ") (ppr tcon))
+                   (map make_tbind tyvars) 
+                   (make_ty (snd (newTyConRhs tcon)))
+          | otherwise = 
+--- a/compiler/coreSyn/PprCore.lhs
++++ b/compiler/coreSyn/PprCore.lhs
+@@ -12,6 +12,7 @@
+ 	pprRules
+     ) where
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import CoreSyn
+ import CostCentre
+ import Var
+--- a/compiler/coreSyn/PprExternalCore.lhs
++++ b/compiler/coreSyn/PprExternalCore.lhs
+@@ -5,6 +5,7 @@
+ \begin{code}
+ module PprExternalCore () where
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import Encoding
+ import ExternalCore
+ 
+--- a/compiler/cprAnalysis/CprAnalyse.lhs
++++ b/compiler/cprAnalysis/CprAnalyse.lhs
+@@ -100,7 +100,7 @@
+ -- For pretty debugging
+ instance Outputable AbsVal where
+   ppr Top       = ptext (sLit "Top")
+-  ppr (Fun r)   = ptext (sLit "Fun->") <> (parens.ppr) r
++  ppr (Fun r)   = ptext (sLit "Fun->") <> (parens . ppr) r
+   ppr Tuple     = ptext (sLit "Tuple ")
+   ppr Bot       = ptext (sLit "Bot")
+ 
+--- a/compiler/deSugar/Check.lhs
++++ b/compiler/deSugar/Check.lhs
+@@ -694,7 +694,7 @@
+ simplify_con con (RecCon (HsRecFields fs _))      
+   | null fs   = PrefixCon [nlWildPat | _ <- dataConOrigArgTys con]
+ 		-- Special case for null patterns; maybe not a record at all
+-  | otherwise = PrefixCon (map (simplify_lpat.snd) all_pats)
++  | otherwise = PrefixCon (map (simplify_lpat . snd) all_pats)
+   where
+      -- pad out all the missing fields with WildPats.
+     field_pats = map (\ f -> (f, nlWildPat)) (dataConFieldLabels con)
+--- a/compiler/deSugar/Coverage.lhs
++++ b/compiler/deSugar/Coverage.lhs
+@@ -599,6 +599,9 @@
+         -- a combination of a state monad (TickTransState) and a writer
+         -- monad (FreeVars).
+ 
++instance Functor TM where { fmap f m = m >>= \x -> return (f x) }
++instance Applicative TM where { pure x = return x; mf <*> mx = mf >>= \f -> mx >>= \x -> return (f x) }
++instance MonadFail TM where { fail s = error s }
+ instance Monad TM where
+   return a = TM $ \ _env st -> (a,noFVs,st)
+   (TM m) >>= k = TM $ \ env st -> 
+@@ -673,7 +676,7 @@
+     let c = tickBoxCount st
+         ids = occEnvElts fvs
+         mes = mixEntries st
+-        me = (pos, map (nameOccName.idName) ids, boxLabel)
++        me = (pos, map (nameOccName . idName) ids, boxLabel)
+     in
+     ( L pos (HsTick c ids (L pos e))
+     , fvs
+@@ -687,7 +690,7 @@
+ allocATickBox boxLabel pos fvs | isGoodSrcSpan' pos = 
+   sameFileName pos 
+     (return Nothing) $ TM $ \ _env st ->
+-  let me = (pos, map (nameOccName.idName) ids, boxLabel)
++  let me = (pos, map (nameOccName . idName) ids, boxLabel)
+       c = tickBoxCount st
+       mes = mixEntries st
+       ids = occEnvElts fvs
+--- a/compiler/deSugar/DsBinds.lhs
++++ b/compiler/deSugar/DsBinds.lhs
+@@ -17,6 +17,7 @@
+ 
+ #include "HsVersions.h"
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import {-# SOURCE #-}	DsExpr( dsLExpr, dsExpr )
+ import {-# SOURCE #-}	Match( matchWrapper )
+ 
+--- a/compiler/deSugar/DsExpr.lhs
++++ b/compiler/deSugar/DsExpr.lhs
+@@ -17,6 +17,7 @@
+ 
+ #include "HsVersions.h"
+ 
++import Prelude hiding ((<$>))  -- mhs: hide Prelude's, the module uses its own
+ import Match
+ import MatchLit
+ import DsBinds
+--- a/compiler/deSugar/DsForeign.lhs
++++ b/compiler/deSugar/DsForeign.lhs
+@@ -9,6 +9,7 @@
+ module DsForeign ( dsForeigns ) where
+ 
+ #include "HsVersions.h"
++import Prelude hiding ((<>), (<$>))  -- mhs: hide Prelude's, the module uses its own
+ import TcRnMonad	-- temp
+ 
+ import CoreSyn
+--- a/compiler/deSugar/DsMeta.hs
++++ b/compiler/deSugar/DsMeta.hs
+@@ -377,7 +377,7 @@
+ 	      -> DsM (Core (TH.Q a))
+ addTyVarBinds tvs m =
+   do
+-    let names = map (hsTyVarName.unLoc) tvs
++    let names = map (hsTyVarName . unLoc) tvs
+     freshNames <- mkGenSyms names
+     term       <- addBinds freshNames $ do
+ 		    bndrs <- mapM lookupBinder names 
+--- a/compiler/deSugar/DsMonad.lhs
++++ b/compiler/deSugar/DsMonad.lhs
+@@ -34,6 +34,7 @@
+ 	CanItFail(..), orFail
+     ) where
+ 
++import Prelude hiding ((<$>))  -- mhs: hide Prelude's, the module uses its own
+ import TcRnMonad
+ import CoreSyn
+ import HsSyn
+--- a/compiler/deSugar/DsUtils.lhs
++++ b/compiler/deSugar/DsUtils.lhs
+@@ -41,6 +41,7 @@
+ 
+ #include "HsVersions.h"
+ 
++import Prelude hiding ((<$>))  -- mhs: hide Prelude's, the module uses its own
+ import {-# SOURCE #-}	Match ( matchSimply )
+ import {-# SOURCE #-}	DsExpr( dsExpr )
+ 
+--- a/compiler/deSugar/Match.lhs
++++ b/compiler/deSugar/Match.lhs
+@@ -17,7 +17,8 @@
+ 
+ #include "HsVersions.h"
+ 
+-import {-#SOURCE#-} DsExpr (dsLExpr)
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
++import {-# SOURCE #-} DsExpr (dsLExpr)
+ 
+ import DynFlags
+ import HsSyn		
+--- a/compiler/hsSyn/Convert.lhs
++++ b/compiler/hsSyn/Convert.lhs
+@@ -80,6 +80,9 @@
+ -- In particular, we want it on binding locations, so that variables bound in
+ -- the spliced-in declarations get a location that at least relates to the splice point
+ 
++instance Functor CvtM where { fmap f m = m >>= \x -> return (f x) }
++instance Applicative CvtM where { pure x = return x; mf <*> mx = mf >>= \f -> mx >>= \x -> return (f x) }
++instance MonadFail CvtM where { fail s = error s }
+ instance Monad CvtM where
+   return x       = CvtM $ \_   -> Right x
+   (CvtM m) >>= k = CvtM $ \loc -> case m loc of
+--- a/compiler/hsSyn/HsBinds.lhs
++++ b/compiler/hsSyn/HsBinds.lhs
+@@ -16,6 +16,7 @@
+ 
+ module HsBinds where
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import {-# SOURCE #-} HsExpr ( HsExpr, pprExpr, LHsExpr,
+ 			       MatchGroup, pprFunBind,
+ 			       GRHSs, pprPatBind )
+--- a/compiler/hsSyn/HsDecls.lhs
++++ b/compiler/hsSyn/HsDecls.lhs
+@@ -38,6 +38,7 @@
+     ) where
+ 
+ -- friends:
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import {-# SOURCE #-}	HsExpr( HsExpr, pprExpr )
+ 	-- Because Expr imports Decls via HsBracket
+ 
+@@ -599,7 +600,7 @@
+   = hsep [pprHsContext context, ppr thing, interppSP tyvars]
+ pp_decl_head context thing _      (Just typats) -- explicit type patterns
+   = hsep [ pprHsContext context, ppr thing
+-	 , hsep (map (pprParendHsType.unLoc) typats)]
++	 , hsep (map (pprParendHsType . unLoc) typats)]
+ 
+ pp_condecls :: OutputableBndr name => [LConDecl name] -> SDoc
+ pp_condecls cs@(L _ ConDecl{ con_res = ResTyGADT _ } : _) -- In GADT syntax
+--- a/compiler/hsSyn/HsExpr.lhs
++++ b/compiler/hsSyn/HsExpr.lhs
+@@ -11,6 +11,7 @@
+ #include "HsVersions.h"
+ 
+ -- friends:
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import HsDecls
+ import HsPat
+ import HsLit
+@@ -481,7 +482,7 @@
+   = sep [pprCmdArg (unLoc arg1), hsep [pprHsInfix v, pprCmdArg (unLoc arg2)]]
+ ppr_expr (HsArrForm op _ args)
+   = hang (ptext (sLit "(|") <> ppr_lexpr op)
+-         4 (sep (map (pprCmdArg.unLoc) args) <> ptext (sLit "|)"))
++         4 (sep (map (pprCmdArg . unLoc) args) <> ptext (sLit "|)"))
+ 
+ pprCmdArg :: OutputableBndr id => HsCmdTop id -> SDoc
+ pprCmdArg (HsCmdTop cmd@(L _ (HsArrForm _ Nothing [])) _ _ _)
+--- a/compiler/hsSyn/HsImpExp.lhs
++++ b/compiler/hsSyn/HsImpExp.lhs
+@@ -15,6 +15,7 @@
+ 
+ module HsImpExp where
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import Module		( ModuleName )
+ import HsDoc		( HsDoc )
+ 
+--- a/compiler/hsSyn/HsLit.lhs
++++ b/compiler/hsSyn/HsLit.lhs
+@@ -9,6 +9,7 @@
+ 
+ #include "HsVersions.h"
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import {-# SOURCE #-} HsExpr( SyntaxExpr, pprExpr )
+ import HsTypes (PostTcType)
+ import Type	( Type )
+--- a/compiler/hsSyn/HsPat.lhs
++++ b/compiler/hsSyn/HsPat.lhs
+@@ -28,6 +28,7 @@
+ 	patsAreAllLits,	isLitPat, isIrrefutableHsPat
+     ) where
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import {-# SOURCE #-} HsExpr		(SyntaxExpr, LHsExpr, pprLExpr)
+ 
+ -- friends:
+--- a/compiler/hsSyn/HsTypes.lhs
++++ b/compiler/hsSyn/HsTypes.lhs
+@@ -28,6 +28,7 @@
+ 	pprParendHsType, pprHsForAll, pprHsContext, ppr_hs_context, pprHsTyVarBndr
+     ) where
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import {-# SOURCE #-} HsExpr ( HsSplice, pprSplice )
+ 
+ import Type
+--- a/compiler/HsVersions.h
++++ b/compiler/HsVersions.h
+@@ -27,9 +27,9 @@
+ #ifndef __HADDOCK__
+ #if defined(__GLASGOW_HASKELL__) || !defined(__GLASGOW_HASKELL__)
+ #define GLOBAL_VAR(name,value,ty)  \
+-{-# NOINLINE name #-};             \
+ name :: IORef (ty);                \
+-name = Util.global (value);
++name = Util.global (value);        \
++{-# NOINLINE name #-}
+ #endif
+ #else /* __HADDOCK__ */
+ #define GLOBAL_VAR(name,value,ty)  \
+--- a/compiler/iface/BinIface.hs
++++ b/compiler/iface/BinIface.hs
+@@ -13,6 +13,7 @@
+ 
+ #include "HsVersions.h"
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import TcRnMonad
+ import IfaceEnv
+ import HscTypes
+--- a/compiler/iface/IfaceType.lhs
++++ b/compiler/iface/IfaceType.lhs
+@@ -23,6 +23,7 @@
+ 
+     ) where
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import TypeRep
+ import TyCon
+ import Id
+--- a/compiler/iface/LoadIface.lhs
++++ b/compiler/iface/LoadIface.lhs
+@@ -18,6 +18,7 @@
+ 
+ #include "HsVersions.h"
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import {-# SOURCE #-}	TcIface( tcIfaceDecl, tcIfaceRules, tcIfaceInst, 
+ 				 tcIfaceFamInst, tcIfaceVectInfo )
+ 
+--- a/compiler/iface/MkIface.lhs
++++ b/compiler/iface/MkIface.lhs
+@@ -50,6 +50,7 @@
+ \begin{code}
+ #include "HsVersions.h"
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import IfaceSyn
+ import IfaceType
+ import LoadIface
+@@ -595,7 +596,7 @@
+ 
+ sortDependencies :: Dependencies -> Dependencies
+ sortDependencies d
+- = Deps { dep_mods   = sortBy (compare `on` (moduleNameFS.fst)) (dep_mods d),
++ = Deps { dep_mods   = sortBy (compare `on` (moduleNameFS . fst)) (dep_mods d),
+           dep_pkgs   = sortBy (compare `on` packageIdFS)  (dep_pkgs d),
+           dep_orphs  = sortBy stableModuleCmp (dep_orphs d),
+           dep_finsts = sortBy stableModuleCmp (dep_finsts d) }
+--- a/compiler/iface/TcIface.lhs
++++ b/compiler/iface/TcIface.lhs
+@@ -14,6 +14,7 @@
+ 
+ #include "HsVersions.h"
+ 
++import Prelude hiding ((<>), (<$>))  -- mhs: hide Prelude's, the module uses its own
+ import IfaceSyn
+ import LoadIface
+ import IfaceEnv
+@@ -1160,5 +1161,5 @@
+       	   Just b' -> thing_inside (b':bs')
+ 	   Nothing -> bindIfaceTyVar b $ \ b' -> 
+ 	   	      thing_inside (b':bs') }
+-\end{code} 
++\end{code}
+ 
+--- a/compiler/main/CmdLineParser.hs
++++ b/compiler/main/CmdLineParser.hs
+@@ -18,6 +18,7 @@
+ 
+ #include "HsVersions.h"
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import Util
+ import Outputable
+ import Panic
+@@ -161,6 +162,9 @@
+ 
+ newtype CmdLineP s a = CmdLineP { runCmdLine :: s -> (a, s) }
+ 
++instance Functor (CmdLineP s) where { fmap f m = m >>= \x -> return (f x) }
++instance Applicative (CmdLineP s) where { pure x = return x; mf <*> mx = mf >>= \f -> mx >>= \x -> return (f x) }
++instance MonadFail (CmdLineP s) where { fail s = error s }
+ instance Monad (CmdLineP s) where
+         return a = CmdLineP $ \s -> (a, s)
+         m >>= k  = CmdLineP $ \s -> let
+--- a/compiler/main/CodeOutput.lhs
++++ b/compiler/main/CodeOutput.lhs
+@@ -127,7 +127,7 @@
+        	       _          -> "#include \""++h_file++"\""
+ 
+        pkg_configs <- getPreloadPackagesAnd dflags packages
+-       let pkg_names = map (display.package) pkg_configs
++       let pkg_names = map (display . package) pkg_configs
+ 
+        doOutput filenm $ \ h -> do
+ 	  hPutStr h ("/* GHC_PACKAGES " ++ unwords pkg_names ++ "\n*/\n")
+--- a/compiler/main/DriverMkDepend.hs
++++ b/compiler/main/DriverMkDepend.hs
+@@ -15,6 +15,7 @@
+ 
+ #include "HsVersions.h"
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import qualified GHC
+ import GHC              ( ModSummary(..), GhcMonad )
+ import DynFlags
+--- a/compiler/main/DriverPipeline.hs
++++ b/compiler/main/DriverPipeline.hs
+@@ -56,6 +56,8 @@
+ import Data.IORef	( readIORef, writeIORef, IORef )
+ import GHC.Exts		( Int(..) )
+ import System.Directory
++import DirectoryCompat ( renameFile )
++import DirectoryCompat ( getModificationTime )
+ import System.FilePath
+ import System.IO
+ import System.IO.Error as IO
+@@ -301,7 +303,7 @@
+             pkg_deps  = concatMap (dep_pkgs . mi_deps . hm_iface) home_mod_infos
+ 
+             -- the linkables to link
+-            linkables = map (expectJust "link".hm_linkable) home_mod_infos
++            linkables = map (expectJust "link" . hm_linkable) home_mod_infos
+ 
+         debugTraceMsg dflags 3 (text "link: linkables are ..." $$ vcat (map ppr linkables))
+ 
+@@ -357,13 +359,13 @@
+         -- modification times on all of the objects and libraries, then omit
+         -- linking (unless the -fforce-recomp flag was given).
+   let exe_file = exeFileName dflags
+-  e_exe_time <- IO.try $ getModificationTime exe_file
++  e_exe_time <- IO.tryIOError $ getModificationTime exe_file
+   case e_exe_time of
+     Left _  -> return True
+     Right t -> do
+         -- first check object files and extra_ld_inputs
+         extra_ld_inputs <- readIORef v_Ld_inputs
+-        e_extra_times <- mapM (IO.try . getModificationTime) extra_ld_inputs
++        e_extra_times <- mapM (IO.tryIOError . getModificationTime) extra_ld_inputs
+         let (errs,extra_times) = splitEithers e_extra_times
+         let obj_times =  map linkableTime linkables ++ extra_times
+         if not (null errs) || any (t <) obj_times
+@@ -379,7 +381,7 @@
+ 
+         pkg_libfiles <- mapM (uncurry findHSLib) pkg_hslibs
+         if any isNothing pkg_libfiles then return True else do
+-        e_lib_times <- mapM (IO.try . getModificationTime)
++        e_lib_times <- mapM (IO.tryIOError . getModificationTime)
+                           (catMaybes pkg_libfiles)
+         let (lib_errs,lib_times) = splitEithers e_lib_times
+         if not (null lib_errs) || any (t <) lib_times
+--- a/compiler/main/ErrUtils.lhs
++++ b/compiler/main/ErrUtils.lhs
+@@ -33,6 +33,7 @@
+ 
+ #include "HsVersions.h"
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import Bag		( Bag, bagToList, isEmptyBag, emptyBag )
+ import Util		( sortLe )
+ import Outputable
+--- a/compiler/main/Finder.lhs
++++ b/compiler/main/Finder.lhs
+@@ -25,6 +25,7 @@
+ 
+   ) where
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import Module
+ import HscTypes
+ import Packages
+@@ -184,7 +185,7 @@
+         = let pkgid = mkPackageId (package pkg_conf) in      
+           findPackageModule_ hsc_env (mkModule pkgid mod_name) pkg_conf
+   | otherwise
+-        = return (FoundMultiple (map (mkPackageId.package.fst) found_exposed))
++        = return (FoundMultiple (map (mkPackageId . package . fst) found_exposed))
+   where
+ 	dflags = hsc_dflags hsc_env
+         found = lookupModuleInAllPackages dflags mod_name
+@@ -542,7 +543,7 @@
+ cantFindErr cannot_find _dflags mod_name (FoundMultiple pkgs)
+   = hang (ptext cannot_find <+> quotes (ppr mod_name) <> colon) 2 (
+        sep [ptext (sLit "it was found in multiple packages:"),
+-		hsep (map (text.packageIdString) pkgs)]
++		hsep (map (text . packageIdString) pkgs)]
+     )
+ cantFindErr cannot_find dflags mod_name find_result
+   = hang (ptext cannot_find <+> quotes (ppr mod_name) <> colon)
+--- a/compiler/main/GHC.hs
++++ b/compiler/main/GHC.hs
+@@ -302,8 +302,9 @@
+ import Lexer
+ 
+ import Control.Concurrent
+-import System.Directory ( getModificationTime, doesFileExist,
++import System.Directory ( doesFileExist,
+                           getCurrentDirectory )
++import DirectoryCompat ( getModificationTime )
+ import Data.Maybe
+ import Data.List
+ import qualified Data.List as List
+@@ -314,8 +315,8 @@
+ import Data.IORef
+ import System.FilePath
+ import System.IO
+-import System.IO.Error	( try, isDoesNotExistError )
+-import Prelude hiding (init)
++import System.IO.Error	( tryIOError, isDoesNotExistError )
++import Prelude hiding (init, (<>))
+ 
+ 
+ -- -----------------------------------------------------------------------------
+@@ -662,7 +663,7 @@
+     loadWithLogger defaultWarnErrLogger how_much
+ 
+ -- | A function called to log warnings and errors.
+-type WarnErrLogger = GhcMonad m => Maybe SourceError -> m ()
++type WarnErrLogger = forall m . GhcMonad m => Maybe SourceError -> m ()  -- mhs: explicit forall (GHC 6.10 quantified m implicitly)
+ 
+ defaultWarnErrLogger :: WarnErrLogger
+ defaultWarnErrLogger Nothing = printWarnings
+@@ -849,7 +850,7 @@
+ 	      let no_hs_main = dopt Opt_NoHsMain dflags
+ 	      let 
+ 	 	main_mod = mainModIs dflags
+-		a_root_is_Main = any ((==main_mod).ms_mod) mod_graph
++		a_root_is_Main = any ((==main_mod) . ms_mod) mod_graph
+ 		do_linking = a_root_is_Main || no_hs_main
+ 
+ 	      when (ghcLink dflags == LinkBinary 
+@@ -877,7 +878,7 @@
+                      = findPartiallyCompletedCycles modsDone_names 
+ 			  mg2_with_srcimps
+               let mods_to_keep
+-                     = filter ((`notElem` mods_to_zap_names).ms_mod) 
++                     = filter ((`notElem` mods_to_zap_names) . ms_mod) 
+ 			  modsDone
+ 
+               let hpt4 = retainInTopLevelEnvs (map ms_mod_name mods_to_keep) 
+@@ -887,7 +888,7 @@
+ 	      liftIO $ cleanTempFilesExcept dflags (ppFilesFromSummaries mods_to_keep)
+ 
+ 	      -- there should be no Nothings where linkables should be, now
+-	      ASSERT(all (isJust.hm_linkable) 
++	      ASSERT(all (isJust . hm_linkable) 
+ 			(eltsUFM (hsc_HPT hsc_env))) do
+ 	
+ 	      -- Link everything together
+@@ -1231,7 +1232,7 @@
+              return $ Right mod_guts
+ 
+      Nothing -> panic "compileToCoreModule: target FilePath not found in\
+-                           module dependency graph"
++                           \module dependency graph"
+   where -- two versions, based on whether we simplify (thus run tidyProgram,
+         -- which returns a (CgGuts, ModDetails) pair, or not (in which case
+         -- we just have a ModGuts.
+@@ -1710,7 +1711,7 @@
+     any (\m -> ms_mod m == this_mod && isBootSummary m) graph
+   = do
+         let mss = reachableBackwards (ms_mod_name ms) graph
+-            non_boot = filter (not.isBootSummary) mss
++            non_boot = filter (not . isBootSummary) mss
+         debugTraceMsg (hsc_dflags hsc_env) 2 $
+            text "Re-typechecking loop: " <> ppr (map ms_mod_name non_boot)
+         typecheckLoop hsc_env (map ms_mod_name non_boot)
+@@ -1856,7 +1857,7 @@
+ -- were necessary, then the edge would be part of a cycle.
+ warnUnnecessarySourceImports :: GhcMonad m => DynFlags -> [SCC ModSummary] -> m ()
+ warnUnnecessarySourceImports dflags sccs = 
+-  liftIO $ printBagOfWarnings dflags (listToBag (concatMap (check.flattenSCC) sccs))
++  liftIO $ printBagOfWarnings dflags (listToBag (concatMap (check . flattenSCC) sccs))
+   where check ms =
+ 	   let mods_in_this_cycle = map ms_mod_name ms in
+ 	   [ warn i | m <- ms, i <- ms_srcimps m,
+@@ -2112,7 +2113,7 @@
+ 	case maybe_buf of
+ 	   Just (_,t) -> check_timestamp old_summary location src_fn t
+ 	   Nothing    -> do
+-		m <- liftIO $ System.IO.Error.try (getModificationTime src_fn)
++		m <- liftIO $ System.IO.Error.tryIOError (getModificationTime src_fn)
+ 		case m of
+ 		   Right t -> check_timestamp old_summary location src_fn t
+ 		   Left e | isDoesNotExistError e -> find_it
+--- a/compiler/main/HeaderInfo.hs
++++ b/compiler/main/HeaderInfo.hs
+@@ -15,6 +15,7 @@
+ 
+ #include "HsVersions.h"
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import HscTypes
+ import Parser		( parseHeader )
+ import Lexer
+--- a/compiler/main/HscMain.lhs
++++ b/compiler/main/HscMain.lhs
+@@ -289,10 +289,13 @@
+ -- I want Control.Monad.State! --Lemmih 03/07/2006
+ newtype Comp a = Comp {runComp :: CompState -> IORef Messages -> IO (a, CompState)}
+ 
++instance Functor Comp where { fmap f m = m >>= \x -> return (f x) }
++instance Applicative Comp where { pure x = return x; mf <*> mx = mf >>= \f -> mx >>= \x -> return (f x) }
++instance MonadFail Comp where
++    fail = error
+ instance Monad Comp where
+     g >>= fn = Comp $ \s r -> runComp g s r >>= \(a,s') -> runComp (fn a) s' r
+     return a = Comp $ \s _ -> return (a,s)
+-    fail = error
+ 
+ evalComp :: Comp a -> CompState -> IO (Messages, a)
+ evalComp comp st = do r <- newIORef emptyMessages
+@@ -331,7 +334,7 @@
+ 
+ -- FIXME: The old interface and module index are only using in 'batch' and
+ --        'interactive' mode. They should be removed from 'oneshot' mode.
+-type Compiler result =  GhcMonad m =>
++type Compiler result =  forall m . GhcMonad m =>  -- mhs: explicit forall (GHC 6.10 quantified m implicitly)
+                         HscEnv
+                      -> ModSummary
+                      -> Bool                -- True <=> source unchanged
+--- a/compiler/main/HscStats.lhs
++++ b/compiler/main/HscStats.lhs
+@@ -71,7 +71,7 @@
+       | not short   = hcat [text str, int n]
+       | otherwise   = hcat [text (trim str), equals, int n, semi]
+     
+-    trim ls     = takeWhile (not.isSpace) (dropWhile isSpace ls)
++    trim ls     = takeWhile (not . isSpace) (dropWhile isSpace ls)
+ 
+     (fixity_sigs, bind_tys, bind_specs, bind_inlines) 
+ 	= count_sigs [d | SigD d <- decls]
+@@ -137,7 +137,7 @@
+     class_info decl@(ClassDecl {})
+ 	= case count_sigs (map unLoc (tcdSigs decl)) of
+ 	    (_,classops,_,_) ->
+-	       (classops, addpr (foldr add2 (0,0) (map (count_bind.unLoc) (bagToList (tcdMeths decl)))))
++	       (classops, addpr (foldr add2 (0,0) (map (count_bind . unLoc) (bagToList (tcdMeths decl)))))
+     class_info _ = (0,0)
+ 
+     inst_info (InstDecl _ inst_meths inst_sigs ats)
+@@ -146,7 +146,7 @@
+ 	      case foldr add2 (0, 0) (map (countATDecl . unLoc) ats) of
+ 	        (tyDecl, dtDecl) ->
+ 	          (addpr (foldr add2 (0,0) 
+-			   (map (count_bind.unLoc) (bagToList inst_meths))), 
++			   (map (count_bind . unLoc) (bagToList inst_meths))), 
+                    ss, is, tyDecl, dtDecl)
+         where
+ 	  countATDecl (TyData    {}) = (0, 1)
+--- a/compiler/main/HscTypes.lhs
++++ b/compiler/main/HscTypes.lhs
+@@ -104,6 +104,7 @@
+ import {-# SOURCE #-}  InteractiveEval ( Resume )
+ #endif
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import RdrName
+ import Name		( Name, NamedThing, getName, nameOccName, nameModule )
+ import NameEnv
+@@ -201,11 +202,6 @@
+   show (SourceError msgs) = unlines . map show . bagToList $ msgs
+     -- ToDo: is there some nicer way to print this?
+ 
+-sourceErrorTc :: Dyn.TyCon
+-sourceErrorTc = Dyn.mkTyCon "SourceError"
+-{-# NOINLINE sourceErrorTc #-}
+-instance Typeable SourceError where
+-  typeOf _ = Dyn.mkTyConApp sourceErrorTc []
+ 
+ instance Exception SourceError
+ 
+@@ -228,11 +224,6 @@
+ instance Show GhcApiError where
+   show (GhcApiError msg) = showSDoc msg
+ 
+-ghcApiErrorTc :: Dyn.TyCon
+-ghcApiErrorTc = Dyn.mkTyCon "GhcApiError"
+-{-# NOINLINE ghcApiErrorTc #-}
+-instance Typeable GhcApiError where
+-  typeOf _ = Dyn.mkTyConApp ghcApiErrorTc []
+ 
+ instance Exception GhcApiError
+ 
+@@ -294,6 +285,8 @@
+ instance Functor Ghc where
+   fmap f m = Ghc $ \s -> f `fmap` unGhc m s
+ 
++instance Applicative Ghc where { pure x = return x; mf <*> mx = mf >>= \f -> mx >>= \x -> return (f x) }
++instance MonadFail Ghc where { fail s = error s }
+ instance Monad Ghc where
+   return a = Ghc $ \_ -> return a
+   m >>= g  = Ghc $ \s -> do a <- unGhc m s; unGhc (g a) s
+@@ -326,6 +319,8 @@
+ instance Functor m => Functor (GhcT m) where
+   fmap f m = GhcT $ \s -> f `fmap` unGhcT m s
+ 
++instance Monad m => Applicative (GhcT m) where { pure x = return x; mf <*> mx = mf >>= \f -> mx >>= \x -> return (f x) }
++instance Monad m => MonadFail (GhcT m) where { fail s = error s }
+ instance Monad m => Monad (GhcT m) where
+   return x = GhcT $ \_ -> return x
+   m >>= k  = GhcT $ \s -> do a <- unGhcT m s; unGhcT (k a) s
+--- a/compiler/main/InteractiveEval.hs
++++ b/compiler/main/InteractiveEval.hs
+@@ -180,7 +180,7 @@
+              Just decl = 
+                  find (\id -> let n = idName id in 
+                                nameSrcSpan n < span && isExternalName n)
+-                      (reverse$ sortBy (compare `on` (nameSrcSpan.idName))
++                      (reverse$ sortBy (compare `on` (nameSrcSpan . idName))
+                                        globals)
+            in decl
+ 
+@@ -614,7 +614,7 @@
+    --
+    let all_ids | isPointer result_id = result_id : new_ids
+                | otherwise           = new_ids
+-       (id_tys, tyvarss) = mapAndUnzip (skolemiseTy.idType) all_ids
++       (id_tys, tyvarss) = mapAndUnzip (skolemiseTy . idType) all_ids
+        (_,tidy_tys) = tidyOpenTypes emptyTidyEnv id_tys
+        new_tyvars = unionVarSets tyvarss             
+    let final_ids = zipWith setIdType all_ids tidy_tys
+@@ -646,7 +646,7 @@
+        incompletelyTypedIds = 
+            [id | id <- tmp_ids
+                , not $ noSkolems id
+-               , (occNameFS.nameOccName.idName) id /= result_fs]
++               , (occNameFS . nameOccName . idName) id /= result_fs]
+    hsc_env' <- foldM improveTypes hsc_env (map idName incompletelyTypedIds)
+    return hsc_env'
+     where
+@@ -895,7 +895,7 @@
+       gbl_rdrenv = ic_rn_gbl_env ic
+       ids = ic_tmp_ids ic
+       gbl_names = concat (map greToRdrNames (globalRdrEnvElts gbl_rdrenv))
+-      lcl_names = map (mkRdrUnqual.nameOccName.idName) ids
++      lcl_names = map (mkRdrUnqual . nameOccName . idName) ids
+   --
+   return (gbl_names ++ lcl_names)
+ 
+--- a/compiler/main/Packages.lhs
++++ b/compiler/main/Packages.lhs
+@@ -35,6 +35,7 @@
+ 
+ #include "HsVersions.h"
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import PackageConfig	
+ import ParsePkgConf	( loadPackageConfig )
+ import DynFlags		( dopt, DynFlag(..), DynFlags(..), PackageFlag(..) )
+@@ -58,6 +59,7 @@
+ import Exception
+ 
+ import System.Directory
++import DirectoryCompat ( getAppUserDataDirectory )
+ import System.FilePath
+ import Data.Maybe
+ import Control.Monad
+@@ -333,7 +335,7 @@
+   [ p | p <- strs, Just (p:_, _) <- [matchingPackages p pkgs] ]
+ 
+ sortByVersion :: [InstalledPackageInfo_ m] -> [InstalledPackageInfo_ m]
+-sortByVersion = sortBy (flip (comparing (pkgVersion.package)))
++sortByVersion = sortBy (flip (comparing (pkgVersion . package)))
+ 
+ comparing :: Ord a => (t -> a) -> t -> t -> Ordering
+ comparing f a b = f a `compare` f b
+@@ -513,7 +515,7 @@
+         debugTraceMsg dflags 2 $
+              (ptext (sLit "package") <+> pprPkg p <+> 
+                   ptext (sLit "will be ignored due to missing or recursive dependencies:") $$ 
+-	      nest 2 (hsep (map (text.display) deps)))
++	      nest 2 (hsep (map (text . display) deps)))
+ 
+ -- -----------------------------------------------------------------------------
+ -- When all the command-line options are in, we can process our package
+--- a/compiler/main/PprTyThing.hs
++++ b/compiler/main/PprTyThing.hs
+@@ -16,6 +16,7 @@
+   	pprTypeForUser
+   ) where
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import qualified GHC
+ 
+ import GHC ( TyThing(..) )
+--- a/compiler/main/StaticFlags.hs
++++ b/compiler/main/StaticFlags.hs
+@@ -377,7 +377,7 @@
+       		    foldr1 (\a b -> a ++ '/':b) 
+       		    (map (wayName . lkupWay) ws))
+       else let ways    = map lkupWay ws
+-      	       tag     = mkBuildTag (filter (not.wayRTSOnly) ways)
++      	       tag     = mkBuildTag (filter (not . wayRTSOnly) ways)
+       	       rts_tag = mkBuildTag ways
+       	       flags   = map wayOpts ways
+       	   in do
+--- a/compiler/main/SysTools.lhs
++++ b/compiler/main/SysTools.lhs
+@@ -39,6 +39,7 @@
+ 
+ #include "HsVersions.h"
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import DriverPhases
+ import Config
+ import Outputable
+@@ -57,18 +58,20 @@
+ import System.IO
+ import System.IO.Error as IO
+ import System.Directory
++import DirectoryCompat ( removeDirectory )
+ import Data.Char
+ import Data.Maybe
+ import Data.List
+ 
+ #ifndef mingw32_HOST_OS
+-import qualified System.Posix.Internals
++-- mhs: c_getpid and the process functions come from ProcessCompat
++import qualified ProcessCompat as System.Posix.Internals ( c_getpid )
+ #else /* Must be Win32 */
+ import Foreign
+ import CString          ( CString, peekCString )
+ #endif
+ 
+-import System.Process   ( runInteractiveProcess, getProcessExitCode )
++import ProcessCompat    ( runInteractiveProcess, getProcessExitCode )
+ import Control.Concurrent
+ import FastString
+ import SrcLoc           ( SrcLoc, mkSrcLoc, noSrcSpan, mkSrcSpan )
+@@ -586,7 +589,7 @@
+                                writeIORef v_DirsToClean mapping'
+                                debugTraceMsg dflags 2 (ptext (sLit "Created temporary directory:") <+> text dirname)
+                                return dirname
+-                            `IO.catch` \e ->
++                            `IO.catchIOError` \e ->
+                                     if isAlreadyExistsError e
+                                     then mkTempDir (x+1)
+                                     else ioError e
+@@ -625,7 +628,7 @@
+     (non_deletees, deletees) = partition isHaskellUserSrcFilename fs
+ 
+ removeWith :: DynFlags -> (FilePath -> IO ()) -> FilePath -> IO ()
+-removeWith dflags remover f = remover f `IO.catch`
++removeWith dflags remover f = remover f `IO.catchIOError`
+   (\e ->
+    let msg = if isDoesNotExistError e
+              then ptext (sLit "Warning: deleting non-existent") <+> text f
+@@ -657,7 +660,7 @@
+   let real_args = filter notNull (map showOpt args)
+   traceCmd dflags phase_name (unwords (pgm:real_args)) $ do
+   (exit_code, doesn'tExist) <-
+-     IO.catch (do
++     IO.catchIOError (do
+          rc <- builderMainLoop dflags filter_fn pgm real_args mb_env
+          case rc of
+            ExitSuccess{} -> return (rc, False)
+@@ -813,7 +816,7 @@
+         ; unless (dopt Opt_DryRun dflags) $ do {
+ 
+            -- And run it!
+-        ; action `IO.catch` handle_exn verb
++        ; action `IO.catchIOError` handle_exn verb
+         }}
+   where
+     handle_exn _verb exn = do { debugTraceMsg dflags 2 (char '\n')
+--- a/compiler/parser/HaddockParse.y.source
++++ b/compiler/parser/HaddockParse.y.source
+@@ -109,9 +109,12 @@
+ --data MyEither a b = MyLeft a | MyRight b
+ data EitherString b = MyLeft String | MyRight b
+ 
++instance Functor EitherString where { fmap f m = m >>= \x -> return (f x) }
++instance Applicative EitherString where { pure x = return x; mf <*> mx = mf >>= \f -> mx >>= \x -> return (f x) }
++instance MonadFail EitherString where
++	fail msg        = MyLeft msg
+ instance Monad EitherString where
+ 	return          = MyRight
+ 	MyLeft  l >>= _ = MyLeft l
+ 	MyRight r >>= k = k r
+-	fail msg        = MyLeft msg
+ }
+--- a/compiler/parser/Lexer.x.source
++++ b/compiler/parser/Lexer.x.source
+@@ -1470,10 +1470,13 @@
+ 
+ newtype P a = P { unP :: PState -> ParseResult a }
+ 
++instance Functor P where { fmap f m = m >>= \x -> return (f x) }
++instance Applicative P where { pure x = return x; mf <*> mx = mf >>= \f -> mx >>= \x -> return (f x) }
++instance MonadFail P where
++  fail = failP
+ instance Monad P where
+   return = returnP
+   (>>=) = thenP
+-  fail = failP
+ 
+ returnP :: a -> P a
+ returnP a = a `seq` (P $ \s -> POk s a)
+--- a/compiler/parser/ParserCoreUtils.hs
++++ b/compiler/parser/ParserCoreUtils.hs
+@@ -1,6 +1,7 @@
+ module ParserCoreUtils where
+ 
+ import IO 
++import System.IO.Error (catchIOError)
+ 
+ data ParseResult a = OkP a | FailP String
+ type P a = String -> Int -> ParseResult a
+@@ -19,7 +20,7 @@
+ 
+ getCoreModuleName :: FilePath -> IO String
+ getCoreModuleName fpath = 
+-   catch (do 
++   catchIOError (do 
+      h  <- openFile fpath ReadMode
+      ls <- hGetContents h
+      let mo = findMod (words ls)
+--- a/compiler/parser/RdrHsSyn.lhs
++++ b/compiler/parser/RdrHsSyn.lhs
+@@ -139,7 +139,7 @@
+ extractGenericPatTyVars binds
+   = nubBy eqLocated (foldrBag get [] binds)
+   where
+-    get (L _ (FunBind { fun_matches = MatchGroup ms _ })) acc = foldr (get_m.unLoc) acc ms
++    get (L _ (FunBind { fun_matches = MatchGroup ms _ })) acc = foldr (get_m . unLoc) acc ms
+     get _                                                 acc = acc
+ 
+     get_m (Match (L _ (TypePat ty) : _) _ _) acc = extract_lty ty acc
+@@ -261,11 +261,14 @@
+ --
+ -- No AndMonoBinds or EmptyMonoBinds here; just single equations
+ 
+-getMonoBind (L loc1 (FunBind { fun_id = fun_id1@(L _ f1), fun_infix = is_infix1,
++-- mhs: an as-pattern as a record field's pattern crashes mhs 0.17 (patVars);
++-- the field binds a variable and the where clause takes it apart.
++getMonoBind (L loc1 (FunBind { fun_id = fun_id1, fun_infix = is_infix1,
+                                fun_matches = MatchGroup mtchs1 _ })) binds
+   | has_args mtchs1
+   = go is_infix1 mtchs1 loc1 binds []
+   where
++    L _ f1 = fun_id1
+     go is_infix mtchs loc 
+        (L loc2 (ValD (FunBind { fun_id = L _ f2, fun_infix = is_infix2,
+ 			        fun_matches = MatchGroup mtchs2 _ })) : binds) _
+--- a/compiler/prelude/ForeignCall.lhs
++++ b/compiler/prelude/ForeignCall.lhs
+@@ -24,6 +24,7 @@
+ 	withDNTypes
+     ) where
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import FastString
+ import Char		( isAlphaNum )
+ import Binary
+--- a/compiler/profiling/CostCentre.lhs
++++ b/compiler/profiling/CostCentre.lhs
+@@ -36,6 +36,7 @@
+ 	cmpCostCentre	-- used for removing dups in a list
+     ) where
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import Var		( Id )
+ import Name
+ import Module		( Module )
+--- a/compiler/profiling/SCCfinal.lhs
++++ b/compiler/profiling/SCCfinal.lhs
+@@ -319,6 +319,9 @@
+                  -> (CollectedCCs, result)
+     }
+ 
++instance Functor MassageM where { fmap f m = m >>= \x -> return (f x) }
++instance Applicative MassageM where { pure x = return x; mf <*> mx = mf >>= \f -> mx >>= \x -> return (f x) }
++instance MonadFail MassageM where { fail s = error s }
+ instance Monad MassageM where
+     return x = MassageM (\_ _ _ _ ccs -> (ccs, x))
+     (>>=) = thenMM
+--- a/compiler/rename/RnBinds.lhs
++++ b/compiler/rename/RnBinds.lhs
+@@ -16,6 +16,7 @@
+                 makeMiniFixityEnv, MiniFixityEnv
+    ) where
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import {-# SOURCE #-} RnExpr( rnLExpr, rnStmts )
+ 
+ import HsSyn
+@@ -454,12 +455,15 @@
+                                -- when we rename the RHS
+ 			       pat_rhs_ty = pat_rhs_ty }))
+ 
+-rnBindLHS name_maker _ (L loc (FunBind { fun_id = name@(L nameLoc _), 
++-- mhs: an as-pattern as a record field's pattern crashes mhs 0.17 (patVars);
++-- the field binds a variable and a pattern guard takes it apart.
++rnBindLHS name_maker _ (L loc (FunBind { fun_id = name, 
+                                          fun_infix = inf, 
+                                          fun_matches = matches,
+                                          fun_co_fn = fun_co_fn, 
+                                          fun_tick = fun_tick
+                                        }))
++  | L nameLoc _ <- name
+   = setSrcSpan loc $ 
+     do { (newname, _fvs) <- applyNameMaker name_maker name $ \ newname ->
+ 		 	    return (newname, emptyFVs) 
+@@ -662,7 +666,7 @@
+ 	= extendTyVarEnvFVRn gen_tvs 	$
+ 	  rnMatch (FunRhs sel_name inf) match
+ 	where
+-	  tvs     = map (rdrNameOcc.unLoc) (extractHsTyRdrTyVars ty)
++	  tvs     = map (rdrNameOcc . unLoc) (extractHsTyRdrTyVars ty)
+ 	  gen_tvs = [tv | tv <- gen_tyvars, nameOccName tv `elem` tvs] 
+ 
+     rn_match sel_name match = rnMatch (FunRhs sel_name inf) match
+--- a/compiler/rename/RnEnv.lhs
++++ b/compiler/rename/RnEnv.lhs
+@@ -35,6 +35,7 @@
+ 
+ #include "HsVersions.h"
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import LoadIface	( loadInterfaceForName, loadSrcInterface )
+ import IfaceEnv		( lookupOrig, newGlobalBinder, newIPName )
+ import HsSyn
+@@ -357,9 +358,9 @@
+          mb_name <- lookupGlobalOccRn_maybe rdr_name
+        ; case mb_name of {
+ 		Just n  -> return n ;
+-		Nothing -> do
++		Nothing -> do {
+ 
+-       { -- We allow qualified names on the command line to refer to 
++         -- We allow qualified names on the command line to refer to 
+ 	 --  *any* name exported by any module in scope, just as if there
+ 	 -- was an "import qualified M" declaration for every module.
+ 	 allow_qual <- doptM Opt_ImplicitImportQualified
+@@ -411,8 +412,8 @@
+   = do	{ mb_gre <- lookupGreRn_maybe rdr_name
+ 	; case mb_gre of {
+ 	    Just gre -> return gre ;
+-	    Nothing  -> do
+-	{ traceRn $ text "lookupGreRn"
++	    Nothing  -> do {
++	  traceRn $ text "lookupGreRn"
+ 	; name <- unboundName rdr_name
+ 	; return (GRE { gre_name = name, gre_par = NoParent,
+ 		        gre_prov = LocalDef }) }}}
+@@ -510,9 +511,9 @@
+   = do	{ local_env <- getLocalRdrEnv
+ 	; case lookupLocalRdrEnv local_env rdr_name of 
+   	    Just n  -> check_local_name n
+-  	    Nothing -> do	-- Not defined in a nested scope
++  	    Nothing -> do {	-- Not defined in a nested scope
+ 
+-        { env <- getGlobalRdrEnv 
++          env <- getGlobalRdrEnv 
+   	; let gres = lookupGlobalRdrEnv env (rdrNameOcc rdr_name)
+ 	; case (filter isLocalGRE gres) of
+ 	    (gre:_) -> check_local_name (gre_name gre)
+--- a/compiler/rename/RnHsSyn.lhs
++++ b/compiler/rename/RnHsSyn.lhs
+@@ -113,7 +113,7 @@
+ \begin{code}
+ ----------------
+ hsSigsFVs :: [LSig Name] -> FreeVars
+-hsSigsFVs sigs = plusFVs (map (hsSigFVs.unLoc) sigs)
++hsSigsFVs sigs = plusFVs (map (hsSigFVs . unLoc) sigs)
+ 
+ hsSigFVs :: Sig Name -> FreeVars
+ hsSigFVs (TypeSig _ ty)   = extractHsTyNames ty
+--- a/compiler/rename/RnNames.lhs
++++ b/compiler/rename/RnNames.lhs
+@@ -12,6 +12,7 @@
+ 
+ #include "HsVersions.h"
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import DynFlags
+ import HsSyn
+ import TcEnv		( isBrackStage )
+--- a/compiler/rename/RnPat.lhs
++++ b/compiler/rename/RnPat.lhs
+@@ -32,6 +32,7 @@
+ 
+ -- ENH: thin imports to only what is necessary for patterns
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import {-# SOURCE #-} RnExpr ( rnLExpr )
+ #ifdef GHCI
+ import {-# SOURCE #-} TcSplice ( runQuasiQuotePat )
+--- a/compiler/rename/RnSource.lhs
++++ b/compiler/rename/RnSource.lhs
+@@ -12,6 +12,7 @@
+ 
+ #include "HsVersions.h"
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import {-# SOURCE #-} RnExpr( rnLExpr )
+ 
+ import HsSyn
+--- a/compiler/simplCore/FloatOut.lhs
++++ b/compiler/simplCore/FloatOut.lhs
+@@ -8,6 +8,7 @@
+ \begin{code}
+ module FloatOut ( floatOutwards ) where
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import CoreSyn
+ import CoreUtils
+ 
+--- a/compiler/simplCore/SAT.lhs
++++ b/compiler/simplCore/SAT.lhs
+@@ -52,6 +52,7 @@
+ 
+ module SAT ( doStaticArgs ) where
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import DynFlags
+ import Var
+ import CoreSyn
+--- a/compiler/simplCore/SimplMonad.lhs
++++ b/compiler/simplCore/SimplMonad.lhs
+@@ -79,6 +79,9 @@
+ {-# INLINE thenSmpl_ #-}
+ {-# INLINE returnSmpl #-}
+ 
++instance Functor SimplM where { fmap f m = m >>= \x -> return (f x) }
++instance Applicative SimplM where { pure x = return x; mf <*> mx = mf >>= \f -> mx >>= \x -> return (f x) }
++instance MonadFail SimplM where { fail s = error s }
+ instance Monad SimplM where
+    (>>)   = thenSmpl_
+    (>>=)  = thenSmpl
+--- a/compiler/simplCore/SimplUtils.lhs
++++ b/compiler/simplCore/SimplUtils.lhs
+@@ -26,6 +26,7 @@
+ 
+ #include "HsVersions.h"
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import SimplEnv
+ import DynFlags
+ import StaticFlags
+--- a/compiler/specialise/Rules.lhs
++++ b/compiler/specialise/Rules.lhs
+@@ -36,6 +36,7 @@
+ 
+ #include "HsVersions.h"
+ 
++import Prelude hiding ((<>), singleton)  -- mhs: hide Prelude's, the module uses its own
+ import CoreSyn		-- All of it
+ import OccurAnal	( occurAnalyseExpr )
+ import CoreFVs		( exprFreeVars, exprsFreeVars, bindFreeVars, rulesFreeVars )
+@@ -62,7 +63,7 @@
+ import OrdList
+ import Bag
+ import Util
+-import Data.List
++import Data.List hiding (singleton)  -- mhs: modern Data.List has one; Util's is meant
+ \end{code}
+ 
+ 
+--- a/compiler/specialise/SpecConstr.lhs
++++ b/compiler/specialise/SpecConstr.lhs
+@@ -16,6 +16,7 @@
+ 
+ #include "HsVersions.h"
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import CoreSyn
+ import CoreSubst
+ import CoreUtils
+--- a/compiler/stgSyn/CoreToStg.lhs
++++ b/compiler/stgSyn/CoreToStg.lhs
+@@ -887,6 +887,9 @@
+ thenLne m k = LneM $ \env lvs_cont
+   -> unLneM (k (unLneM m env lvs_cont)) env lvs_cont
+ 
++instance Functor LneM where { fmap f m = m >>= \x -> return (f x) }
++instance Applicative LneM where { pure x = return x; mf <*> mx = mf >>= \f -> mx >>= \x -> return (f x) }
++instance MonadFail LneM where { fail s = error s }
+ instance Monad LneM where
+     return = returnLne
+     (>>=)  = thenLne
+--- a/compiler/stgSyn/StgLint.lhs
++++ b/compiler/stgSyn/StgLint.lhs
+@@ -6,6 +6,7 @@
+ \begin{code}
+ module StgLint ( lintStgBindings ) where
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import StgSyn
+ 
+ import Bag              ( Bag, emptyBag, isEmptyBag, snocBag, bagToList )
+@@ -319,6 +320,9 @@
+         Just (vcat (punctuate (text "") (bagToList errs)))
+     }
+ 
++instance Functor LintM where { fmap f m = m >>= \x -> return (f x) }
++instance Applicative LintM where { pure x = return x; mf <*> mx = mf >>= \f -> mx >>= \x -> return (f x) }
++instance MonadFail LintM where { fail s = error s }
+ instance Monad LintM where
+     return a = LintM $ \_loc _scope errs -> (a, errs)
+     (>>=) = thenL
+--- a/compiler/stgSyn/StgSyn.lhs
++++ b/compiler/stgSyn/StgSyn.lhs
+@@ -46,6 +46,7 @@
+ 
+ #include "HsVersions.h"
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import CostCentre	( CostCentreStack, CostCentre )
+ import VarSet		( IdSet, isEmptyVarSet )
+ import Id		( Id, idName, idType, idCafInfo, isId )
+--- a/compiler/stranal/StrictAnal.lhs
++++ b/compiler/stranal/StrictAnal.lhs
+@@ -454,6 +454,9 @@
+ -- identity monad
+ newtype SaM a = SaM { unSaM :: a }
+ 
++instance Functor SaM where { fmap f m = m >>= \x -> return (f x) }
++instance Applicative SaM where { pure x = return x; mf <*> mx = mf >>= \f -> mx >>= \x -> return (f x) }
++instance MonadFail SaM where { fail s = error s }
+ instance Monad SaM where
+     return x    = SaM x
+     SaM x >>= f = f x
+--- a/compiler/stranal/WorkWrap.lhs
++++ b/compiler/stranal/WorkWrap.lhs
+@@ -15,6 +15,7 @@
+ 
+ #include "HsVersions.h"
+ 
++import Prelude hiding ((<$>))  -- mhs: hide Prelude's, the module uses its own
+ import CoreSyn
+ import CoreUnfold	( certainlyWillInline )
+ import CoreLint		( showPass, endPass )
+--- a/compiler/typecheck/Inst.lhs
++++ b/compiler/typecheck/Inst.lhs
+@@ -49,6 +49,7 @@
+ 
+ #include "HsVersions.h"
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import {-# SOURCE #-}	TcExpr( tcPolyExpr )
+ import {-# SOURCE #-}	TcUnify( boxyUnify {- , unifyType -} )
+ 
+@@ -769,8 +770,9 @@
+ -- [Same shortcut as in newOverloadedLit, but we
+ --  may have done some unification by now] 		
+ 
+-lookupSimpleInst (LitInst { tci_lit = lit@OverLit { ol_val = lit_val
+-					          , ol_rebindable = rebindable }
++-- mhs: an as-pattern as a record field's pattern crashes mhs 0.17 (patVars);
++-- the field binds a variable and the where clause takes it apart.
++lookupSimpleInst (LitInst { tci_lit = lit
+ 			  , tci_ty = ty, tci_loc = iloc})
+   | debugIsOn && rebindable = panic "lookupSimpleInst" -- A LitInst invariant
+   | Just witness <- shortCutLit lit_val ty
+@@ -788,6 +790,7 @@
+ 	; return (GenInst [method_inst] (L loc (HsOverLit lit'))) }
+   where
+     loc = instLocSpan iloc
++    OverLit { ol_val = lit_val, ol_rebindable = rebindable } = lit
+ 
+ --------------------- Dictionaries ------------------------
+ lookupSimpleInst (Dict {tci_pred = pred, tci_loc = loc})
+--- a/compiler/typecheck/TcBinds.lhs
++++ b/compiler/typecheck/TcBinds.lhs
+@@ -11,6 +11,7 @@
+                  TcSigInfo(..), TcSigFun, mkTcSigFun,
+                  badBootDeclErr ) where
+ 
++import Prelude hiding (singleton)  -- mhs: hide Prelude's, the module uses its own
+ import {-# SOURCE #-} TcMatches ( tcGRHSsPat, tcMatchesFun )
+ import {-# SOURCE #-} TcExpr  ( tcMonoExpr )
+ 
+--- a/compiler/typecheck/TcDefaults.lhs
++++ b/compiler/typecheck/TcDefaults.lhs
+@@ -7,6 +7,7 @@
+ \begin{code}
+ module TcDefaults ( tcDefaults ) where
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import HsSyn
+ import Name
+ import Class
+--- a/compiler/typecheck/TcDeriv.lhs
++++ b/compiler/typecheck/TcDeriv.lhs
+@@ -10,6 +10,7 @@
+ 
+ #include "HsVersions.h"
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import HsSyn
+ import DynFlags
+ 
+--- a/compiler/typecheck/TcEnv.lhs
++++ b/compiler/typecheck/TcEnv.lhs
+@@ -48,6 +48,7 @@
+ 
+ #include "HsVersions.h"
+ 
++import Prelude hiding ((<$>))  -- mhs: hide Prelude's, the module uses its own
+ import HsSyn
+ import TcIface
+ import IfaceEnv
+--- a/compiler/typecheck/TcExpr.lhs
++++ b/compiler/typecheck/TcExpr.lhs
+@@ -21,6 +21,7 @@
+ import qualified DsMeta
+ #endif
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import HsSyn
+ import TcHsSyn
+ import TcRnMonad
+--- a/compiler/typecheck/TcHsType.lhs
++++ b/compiler/typecheck/TcHsType.lhs
+@@ -25,6 +25,7 @@
+ 
+ #include "HsVersions.h"
+ 
++import Prelude hiding ((<>), (<$>))  -- mhs: hide Prelude's, the module uses its own
+ import HsSyn
+ import RnHsSyn
+ import TcRnMonad
+--- a/compiler/typecheck/TcInstDcls.lhs
++++ b/compiler/typecheck/TcInstDcls.lhs
+@@ -322,7 +322,7 @@
+        ; let { (local_info,
+                 at_tycons_s)   = unzip local_info_tycons
+              ; at_idx_tycon    = concat at_tycons_s ++ idx_tycons
+-             ; clas_decls      = filter (isClassDecl.unLoc) tycl_decls
++             ; clas_decls      = filter (isClassDecl . unLoc) tycl_decls
+              ; implicit_things = concatMap implicitTyThings at_idx_tycon
+              }
+ 
+@@ -449,7 +449,7 @@
+       = do { -- Issue a warning for each class AT that is not defined in this
+              -- instance.
+            ; let class_ats   = map tyConName (classATs clas)
+-                 defined_ats = listToNameSet . map (tcdName.unLoc.fst)  $ ats
++                 defined_ats = listToNameSet . map (tcdName . unLoc . fst)  $ ats
+                  omitted     = filterOut (`elemNameSet` defined_ats) class_ats
+            ; warn <- doptM Opt_WarnMissingMethods
+            ; mapM_ (warnTc warn . omittedATWarn) omitted
+@@ -553,7 +553,7 @@
+ tcInstDecls2 tycl_decls inst_decls
+   = do  { -- (a) Default methods from class decls
+           (dm_binds_s, dm_ids_s) <- mapAndUnzipM tcClassDecl2 $
+-                                    filter (isClassDecl.unLoc) tycl_decls
++                                    filter (isClassDecl . unLoc) tycl_decls
+         ; tcExtendIdEnv (concat dm_ids_s) $ do
+ 
+           -- (b) instance declarations
+--- a/compiler/typecheck/TcMType.lhs
++++ b/compiler/typecheck/TcMType.lhs
+@@ -60,6 +60,7 @@
+ #include "HsVersions.h"
+ 
+ -- friends:
++import Prelude hiding ((<>), (<$>))  -- mhs: hide Prelude's, the module uses its own
+ import TypeRep
+ import TcType
+ import Type
+--- a/compiler/typecheck/TcRnMonad.lhs
++++ b/compiler/typecheck/TcRnMonad.lhs
+@@ -9,6 +9,7 @@
+ 	module IOEnv
+   ) where
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import TcRnTypes	-- Re-export all
+ import IOEnv		-- Re-export all
+ 
+--- a/compiler/typecheck/TcRnTypes.lhs
++++ b/compiler/typecheck/TcRnTypes.lhs
+@@ -40,6 +40,7 @@
+ 
+ #include "HsVersions.h"
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import HsSyn hiding (LIE)
+ import HscTypes
+ import Type
+--- a/compiler/typecheck/TcSimplify.lhs
++++ b/compiler/typecheck/TcSimplify.lhs
+@@ -22,6 +22,7 @@
+ 
+ #include "HsVersions.h"
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import {-# SOURCE #-} TcUnify( unifyType )
+ import HsSyn
+ 
+--- a/compiler/typecheck/TcSplice.lhs
++++ b/compiler/typecheck/TcSplice.lhs
+@@ -18,6 +18,7 @@
+ 
+ #include "HsVersions.h"
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import HscMain
+ import TcRnDriver
+ 	-- These imports are the reason that TcSplice 
+--- a/compiler/typecheck/TcTyClsDecls.lhs
++++ b/compiler/typecheck/TcTyClsDecls.lhs
+@@ -12,6 +12,7 @@
+ 
+ #include "HsVersions.h"
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import HsSyn
+ import HsTypes
+ import BasicTypes
+--- a/compiler/typecheck/TcTyFuns.lhs
++++ b/compiler/typecheck/TcTyFuns.lhs
+@@ -885,13 +885,13 @@
+            ; optEqs <- applySubstFam eq1 eq2
+            ; case optEqs of
+                Just (eqs, skolems) -> return (eqs, [], skolems)
+-               Nothing             -> do 
+-           {   -- try the SubstVarVar rule
++               Nothing             -> do { 
++               -- try the SubstVarVar rule
+              optEqs <- applySubstVarVar eq1 eq2
+            ; case optEqs of
+                Just (eqs, skolems) -> return (eqs, [], skolems)
+-               Nothing             -> do 
+-           {   -- try the SubstVarFam rule
++               Nothing             -> do { 
++               -- try the SubstVarFam rule
+              optEqs <- applySubstVarFam eq1 eq2
+            ; case optEqs of
+                Just eq -> return ([eq], [], emptyVarSet)
+--- a/compiler/typecheck/TcType.lhs
++++ b/compiler/typecheck/TcType.lhs
+@@ -1048,7 +1048,7 @@
+                    | otherwise  = emptyVarSet
+ 
+ tcTyVarsOfTypes :: [Type] -> TyVarSet
+-tcTyVarsOfTypes tys = foldr (unionVarSet.tcTyVarsOfType) emptyVarSet tys
++tcTyVarsOfTypes tys = foldr (unionVarSet . tcTyVarsOfType) emptyVarSet tys
+ 
+ tcTyVarsOfPred :: PredType -> TyVarSet
+ tcTyVarsOfPred (IParam _ ty)  	= tcTyVarsOfType ty
+--- a/compiler/typecheck/TcUnify.lhs
++++ b/compiler/typecheck/TcUnify.lhs
+@@ -27,6 +27,7 @@
+ 
+ #include "HsVersions.h"
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import HsSyn
+ import TypeRep
+ 
+--- a/compiler/types/Type.lhs
++++ b/compiler/types/Type.lhs
+@@ -858,7 +858,7 @@
+ tyVarsOfType (ForAllTy tyvar ty)	= delVarSet (tyVarsOfType ty) tyvar
+ 
+ tyVarsOfTypes :: [Type] -> TyVarSet
+-tyVarsOfTypes tys = foldr (unionVarSet.tyVarsOfType) emptyVarSet tys
++tyVarsOfTypes tys = foldr (unionVarSet . tyVarsOfType) emptyVarSet tys
+ 
+ tyVarsOfPred :: PredType -> TyVarSet
+ tyVarsOfPred (IParam _ ty)    = tyVarsOfType ty
+--- a/compiler/types/TypeRep.lhs
++++ b/compiler/types/TypeRep.lhs
+@@ -48,6 +48,7 @@
+ 
+ #include "HsVersions.h"
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import {-# SOURCE #-} DataCon( DataCon, dataConName )
+ 
+ -- friends:
+--- a/compiler/types/Unify.lhs
++++ b/compiler/types/Unify.lhs
+@@ -725,9 +725,12 @@
+ newtype UM a = UM { unUM :: (TyVar -> BindFlag)
+ 		         -> MaybeErr Message a }
+ 
++instance Functor UM where { fmap f m = m >>= \x -> return (f x) }
++instance Applicative UM where { pure x = return x; mf <*> mx = mf >>= \f -> mx >>= \x -> return (f x) }
++instance MonadFail UM where
++  fail s   = UM (\_tvs -> Failed (text s))
+ instance Monad UM where
+   return a = UM (\_tvs -> Succeeded a)
+-  fail s   = UM (\_tvs -> Failed (text s))
+   m >>= k  = UM (\tvs -> case unUM m tvs of
+ 			   Failed err -> Failed err
+ 			   Succeeded v  -> unUM (k v) tvs)
+--- a/compiler/utils/Bag.lhs
++++ b/compiler/utils/Bag.lhs
+@@ -18,6 +18,7 @@
+         mapBagM, mapAndUnzipBagM
+     ) where
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import Outputable
+ import Util ( isSingleton )
+ 
+@@ -120,7 +121,7 @@
+ foldBag _ _ e EmptyBag        = e
+ foldBag t u e (UnitBag x)     = u x `t` e
+ foldBag t u e (TwoBags b1 b2) = foldBag t u (foldBag t u e b2) b1
+-foldBag t u e (ListBag xs)    = foldr (t.u) e xs
++foldBag t u e (ListBag xs)    = foldr (t . u) e xs
+ 
+ foldrBag :: (a -> r -> r) -> r
+          -> Bag a
+--- a/compiler/utils/Binary.hs
++++ b/compiler/utils/Binary.hs
+@@ -44,7 +44,8 @@
+    lazyGet,
+    lazyPut,
+ 
+-#ifdef __GLASGOW_HASKELL__
++-- mhs: the raw ByteArray# helpers, used only by GHCi, are left out
++#if 0
+    -- GHC only:
+    ByteArray(..),
+    getByteArray,
+@@ -88,6 +89,15 @@
+ 
+ type BinArray = ForeignPtr Word8
+ 
++-- mhs: MicroHs's System.IO has no hSeek or hIsEOF. Only the file-backed
++-- BinIO handle uses them, and nothing opens one: interface files go
++-- through BinMem.
++hSeek :: IO.Handle -> IO.SeekMode -> Integer -> IO ()
++hSeek _ _ _ = ioError (userError "Binary.hSeek: BinIO is not supported under MicroHs")
++
++hIsEOF :: IO.Handle -> IO Bool
++hIsEOF _ = ioError (userError "Binary.hIsEOF: BinIO is not supported under MicroHs")
++
+ ---------------------------------------------------------------
+ -- BinHandle
+ ---------------------------------------------------------------
+@@ -510,6 +520,8 @@
+                   return (J# s# a#)
+ -}
+ 
++-- mhs: the raw ByteArray# helpers, used only by GHCi, are left out
++#if 0
+ -- As for the rest of this code, even though this module
+ -- exports it, it doesn't seem to be used anywhere else
+ -- in GHC!
+@@ -556,6 +568,8 @@
+ indexByteArray :: ByteArray# -> Int# -> Word8
+ indexByteArray a# n# = W8# (indexWord8Array# a# n#)
+ 
++#endif
++
+ instance (Integral a, Binary a) => Binary (Ratio a) where
+     put_ bh (a :% b) = do put_ bh a; put_ bh b
+     get bh = do a <- get bh; b <- get bh; return (a :% b)
+--- a/compiler/utils/Digraph.lhs
++++ b/compiler/utils/Digraph.lhs
+@@ -349,8 +349,8 @@
+ showTree :: Show a => Tree a -> String
+ showTree  = drawTree . mapTree show
+ 
+-instance Show a => Show (Forest a) where
+-  showsPrec _ f s = showForest f ++ s
++-- mhs: no Show (Forest a); it is Show [Tree a], which overlaps the
++-- Prelude's Show [a], and nothing shows a Forest.
+ 
+ showForest :: Show a => Forest a -> String
+ showForest  = unlines . map showTree
+--- a/compiler/utils/Exception.hs
++++ b/compiler/utils/Exception.hs
+@@ -2,7 +2,8 @@
+ module Exception
+     (
+     module Control.Exception,
+-    module Exception
++    module Exception,
++    throwTo     -- in Control.Exception since base 4; MicroHs keeps it in Control.Concurrent
+     )
+     where
+ 
+@@ -13,6 +14,7 @@
+ #else
+ import Control.Exception
+ #endif
++import Control.Concurrent (throwTo)
+ 
+ catchIO :: IO a -> (IOException -> IO a) -> IO a
+ catchIO = catch
+@@ -73,8 +75,8 @@
+ 
+ instance ExceptionMonad IO where
+   gcatch    = catch
+-  gblock    = block
+-  gunblock  = unblock
++  gblock    = mask_         -- block/unblock became mask in base 4.3
++  gunblock  = unsafeUnmask
+ 
+ gtry :: (ExceptionMonad m, Exception e) => m a -> m (Either e a)
+ gtry act = gcatch (act >>= \a -> return (Right a))
+--- a/compiler/utils/FastString.lhs
++++ b/compiler/utils/FastString.lhs
+@@ -96,12 +96,14 @@
+ 
+ import Foreign
+ import Foreign.C
++import Data.Char        ( chr )
+ import GHC.Exts
+ import System.IO
+ import System.IO.Unsafe ( unsafePerformIO )
+ import Data.IORef       ( IORef, newIORef, readIORef, writeIORef )
+ import Data.Maybe       ( isJust )
+ import Data.Char        ( ord )
++import qualified Data.Map as IntMap   -- MicroHs has no Data.IntMap
+ 
+ import GHC.IOBase       ( IO(..) )
+ import GHC.Ptr          ( Ptr(..) )
+@@ -184,28 +186,29 @@
+ @FastString@ if there was a hit.
+ -}
+ 
++-- The bucket array was a MutableArray# threaded through IO's state token;
++-- here it is a Data.Map in an IORef, with the same buckets and the same hash.
+ data FastStringTable =
+  FastStringTable
+     {-# UNPACK #-} !Int
+-    (MutableArray# RealWorld [FastString])
++    (IORef (IntMap.Map Int [FastString]))
+ 
+ {-# NOINLINE string_table #-}
+ string_table :: IORef FastStringTable
+ string_table =
+  unsafePerformIO $ do
+-   tab <- IO $ \s1# -> case newArray# hASH_TBL_SIZE_UNBOXED [] s1# of
+-                           (# s2#, arr# #) ->
+-                               (# s2#, FastStringTable 0 arr# #)
+-   newIORef tab
++   arr <- newIORef IntMap.empty
++   newIORef (FastStringTable 0 arr)
+ 
+ lookupTbl :: FastStringTable -> Int -> IO [FastString]
+-lookupTbl (FastStringTable _ arr#) (I# i#) =
+-  IO $ \ s# -> readArray# arr# i# s#
++lookupTbl (FastStringTable _ arr) i =
++  fmap (IntMap.findWithDefault [] i) (readIORef arr)
+ 
+ updTbl :: IORef FastStringTable -> FastStringTable -> Int -> [FastString] -> IO ()
+-updTbl fs_table_var (FastStringTable uid arr#) (I# i#) ls = do
+-  (IO $ \ s# -> case writeArray# arr# i# ls s# of { s2# -> (# s2#, () #) })
+-  writeIORef fs_table_var (FastStringTable (uid+1) arr#)
++updTbl fs_table_var (FastStringTable uid arr) i ls = do
++  m <- readIORef arr
++  writeIORef arr (IntMap.insert i ls m)
++  writeIORef fs_table_var (FastStringTable (uid+1) arr)
+ 
+ mkFastString# :: Addr# -> FastString
+ mkFastString# a# = mkFastStringBytes ptr (ptrStrLength ptr)
+@@ -599,4 +602,10 @@
+     forall x . sLit  (unpackCString# x) = mkLitString#  x #-}
+ {-# RULES "fslit"
+     forall x . fsLit (unpackCString# x) = mkFastString# x #-}
++-- MicroHs's Foreign.C.String has no castCCharToChar or castCharToCChar.
++castCCharToChar :: CChar -> Char
++castCCharToChar c = chr (fromIntegral (fromIntegral c :: Word8))
++
++castCharToCChar :: Char -> CChar
++castCharToCChar c = fromIntegral (ord c)
+ \end{code}
+--- a/compiler/utils/GraphOps.hs
++++ b/compiler/utils/GraphOps.hs
+@@ -19,6 +19,7 @@
+ )
+ where
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import GraphBase
+ 
+ import Outputable
+--- a/compiler/utils/GraphPpr.hs
++++ b/compiler/utils/GraphPpr.hs
+@@ -7,6 +7,7 @@
+ )
+ where
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import GraphBase
+ 
+ import Outputable
+--- a/compiler/utils/IOEnv.hs
++++ b/compiler/utils/IOEnv.hs
+@@ -43,11 +43,12 @@
+ unIOEnv :: IOEnv env a -> (env -> IO a)
+ unIOEnv (IOEnv m) = m
+ 
++instance MonadFail (IOEnv m) where
++    fail _ = failM -- Ignore the string
+ instance Monad (IOEnv m) where
+     (>>=)  = thenM
+     (>>)   = thenM_
+     return = returnM
+-    fail _ = failM -- Ignore the string
+ 
+ instance Applicative (IOEnv m) where
+     pure = returnM
+--- a/compiler/utils/Maybes.lhs
++++ b/compiler/utils/Maybes.lhs
+@@ -87,10 +87,12 @@
+ instance Functor m => Functor (MaybeT m) where
+   fmap f x = MaybeT $ fmap (fmap f) $ runMaybeT x
+ 
++instance Monad m => Applicative (MaybeT m) where { pure x = return x; mf <*> mx = mf >>= \f -> mx >>= \x -> return (f x) }
++instance Monad m => MonadFail (MaybeT m) where
++  fail _ = MaybeT $ return Nothing
+ instance Monad m => Monad (MaybeT m) where
+   return = MaybeT . return . Just
+   x >>= f = MaybeT $ runMaybeT x >>= maybe (return Nothing) (runMaybeT . f)
+-  fail _ = MaybeT $ return Nothing
+ 
+ \end{code}
+ 
+@@ -104,6 +106,9 @@
+ \begin{code}
+ data MaybeErr err val = Succeeded val | Failed err
+ 
++instance Functor (MaybeErr err) where { fmap f m = m >>= \x -> return (f x) }
++instance Applicative (MaybeErr err) where { pure x = return x; mf <*> mx = mf >>= \f -> mx >>= \x -> return (f x) }
++instance MonadFail (MaybeErr err) where { fail s = error s }
+ instance Monad (MaybeErr err) where
+   return v = Succeeded v
+   Succeeded v >>= k = k v
+--- a/compiler/utils/MonadUtils.hs
++++ b/compiler/utils/MonadUtils.hs
+@@ -39,6 +39,7 @@
+ #if HAVE_MTL
+ import Control.Monad.Trans
+ #endif
++import Prelude hiding ((<$>))  -- mhs: hide Prelude's, the module uses its own
+ import Control.Monad
+ import Control.Monad.Fix
+ 
+--- a/compiler/utils/Outputable.lhs
++++ b/compiler/utils/Outputable.lhs
+@@ -61,6 +61,7 @@
+ 	trace, pgmError, panic, panicFastInt, assertPanic
+     ) where
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import {-# SOURCE #-} 	Module( Module, ModuleName, moduleName )
+ import {-# SOURCE #-} 	OccName( OccName )
+ 
+--- a/compiler/utils/Panic.lhs
++++ b/compiler/utils/Panic.lhs
+@@ -119,11 +119,6 @@
+ handleGhcException :: ExceptionMonad m => (GhcException -> m a) -> m a -> m a
+ handleGhcException = ghandle
+ 
+-ghcExceptionTc :: TyCon
+-ghcExceptionTc = mkTyCon "GhcException"
+-{-# NOINLINE ghcExceptionTc #-}
+-instance Typeable GhcException where
+-  typeOf _ = mkTyConApp ghcExceptionTc []
+ \end{code}
+ 
+ Panics and asserts.
+@@ -142,7 +137,7 @@
+ 
+ assertPanic :: String -> Int -> a
+ assertPanic file line = 
+-  Exception.throw (Exception.AssertionFailed 
++  Exception.throw (Exception.ErrorCall 
+            ("ASSERT failed! file " ++ file ++ ", line " ++ show line))
+ \end{code}
+ 
+--- a/compiler/utils/Pretty.lhs
++++ b/compiler/utils/Pretty.lhs
+@@ -179,6 +179,7 @@
+         render, fullRender, printDoc, showDocWith
+   ) where
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import BufWrite
+ import FastString
+ import FastTypes
+--- a/compiler/utils/State.hs
++++ b/compiler/utils/State.hs
+@@ -15,6 +15,7 @@
+                             (# f, s' #) -> case runState' n s' of
+                                            (# x, s'' #) -> (# f x, s'' #)
+ 
++instance MonadFail (State s) where { fail s = error s }
+ instance Monad (State s) where
+     return x = State $ \s -> (# x, s #)
+     m >>= n  = State $ \s -> case runState' m s of
+--- a/compiler/utils/StringBuffer.lhs
++++ b/compiler/utils/StringBuffer.lhs
+@@ -49,7 +49,7 @@
+ 
+ import Foreign
+ import System.IO                ( hGetBuf, hFileSize,IOMode(ReadMode), hClose
+-                                , Handle, hTell )
++                                , Handle )
+ 
+ import GHC.Exts
+ 
+@@ -98,16 +98,13 @@
+         else newUTF8StringBuffer buf ptr size
+ 
+ hGetStringBufferBlock :: Handle -> Int -> IO StringBuffer
++-- mhs: MicroHs has no hTell, which only served to size the last block;
++-- hGetBuf returns the bytes it read, so take the block it gives.
+ hGetStringBufferBlock handle wanted
+-    = do size_i <- hFileSize handle
+-         offset_i <- hTell handle
+-         let size = min wanted (fromIntegral $ size_i-offset_i)
+-         buf <- mallocForeignPtrArray (size+3)
++    = do buf <- mallocForeignPtrArray (wanted+3)
+          withForeignPtr buf $ \ptr ->
+-             do r <- if size == 0 then return 0 else hGetBuf handle ptr size
+-                if r /= size
+-                   then ioError (userError $ "short read of file: "++show(r,size,size_i,handle))
+-                   else newUTF8StringBuffer buf ptr size
++             do r <- if wanted == 0 then return 0 else hGetBuf handle ptr wanted
++                newUTF8StringBuffer buf ptr r
+ 
+ newUTF8StringBuffer :: ForeignPtr Word8 -> Ptr Word8 -> Int -> IO StringBuffer
+ newUTF8StringBuffer buf ptr size = do
+--- a/compiler/utils/Util.lhs
++++ b/compiler/utils/Util.lhs
+@@ -77,6 +77,7 @@
+ 
+ #include "HsVersions.h"
+ 
++import Prelude hiding (singleton)  -- mhs: hide Prelude's, the module uses its own
+ import Panic
+ 
+ import Data.IORef       ( IORef, newIORef )
+@@ -91,9 +92,9 @@
+ #endif
+ 
+ import Control.Monad    ( unless )
+-import System.IO.Error as IO ( catch, isDoesNotExistError )
+-import System.Directory ( doesDirectoryExist, createDirectory,
+-                          getModificationTime )
++import System.IO.Error as IO ( catchIOError, isDoesNotExistError )
++import System.Directory ( doesDirectoryExist, createDirectory )
++import DirectoryCompat ( getModificationTime )
+ import System.FilePath
+ import Data.Char        ( isUpper, isAlphaNum, isSpace, ord, isDigit )
+ import Data.Ratio       ( (%) )
+@@ -841,7 +842,7 @@
+ modificationTimeIfExists :: FilePath -> IO (Maybe ClockTime)
+ modificationTimeIfExists f = do
+   (do t <- getModificationTime f; return (Just t))
+-        `IO.catch` \e -> if isDoesNotExistError e
++        `IO.catchIOError` \e -> if isDoesNotExistError e
+                          then return Nothing
+                          else ioError e
+ 
+--- a/compiler/vectorise/VectMonad.hs
++++ b/compiler/vectorise/VectMonad.hs
+@@ -198,6 +198,9 @@
+ 
+ newtype VM a = VM { runVM :: Builtins -> GlobalEnv -> LocalEnv -> DsM (VResult a) }
+ 
++instance Functor VM where { fmap f m = m >>= \x -> return (f x) }
++instance Applicative VM where { pure x = return x; mf <*> mx = mf >>= \f -> mx >>= \x -> return (f x) }
++instance MonadFail VM where { fail s = error s }
+ instance Monad VM where
+   return x   = VM $ \_  genv lenv -> return (Yes genv lenv x)
+   VM p >>= f = VM $ \bi genv lenv -> do
+--- a/compiler/vectorise/VectType.hs
++++ b/compiler/vectorise/VectType.hs
+@@ -5,6 +5,7 @@
+                   fromVect )
+ where
+ 
++import Prelude hiding (singleton)  -- mhs: hide Prelude's, the module uses its own
+ import VectMonad
+ import VectUtils
+ import VectCore
+@@ -624,10 +625,13 @@
+ 
+     to_repr _ _ _ = panic "buildToArrPRepr/to_repr"
+ 
++    -- mhs: an as-pattern as a record field's pattern crashes mhs 0.17
++    -- (patVars); the field binds a variable and a pattern guard matches it.
+     to_prod repr_vars@(r : _)
+-            (ProdRepr { prod_components   = tys@(ty : _)
++            (ProdRepr { prod_components   = tys
+                       , prod_arr_tycon    = tycon
+                       , prod_arr_data_con = data_con })
++      | ty : _ <- tys
+       = do
+           len <- lengthPA ty (Var r)
+           return . wrapFamInstBody tycon tys
+--- a/ghc/GhciMonad.hs
++++ b/ghc/GhciMonad.hs
+@@ -13,6 +13,7 @@
+ 
+ #include "HsVersions.h"
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import qualified GHC
+ import Outputable       hiding (printForUser, printForUserPartWay)
+ import qualified Outputable
+@@ -149,6 +150,8 @@
+ startGHCi :: GHCi a -> GHCiState -> Ghc a
+ startGHCi g state = do ref <- liftIO $ newIORef state; unGHCi g ref
+ 
++instance Applicative GHCi where { pure x = return x; mf <*> mx = mf >>= \f -> mx >>= \x -> return (f x) }
++instance MonadFail GHCi where { fail s = error s }
+ instance Monad GHCi where
+   (GHCi m) >>= k  =  GHCi $ \s -> m s >>= \a -> unGHCi (k a) s
+   return a  = GHCi $ \_ -> return a
+--- a/ghc/InteractiveUI.hs
++++ b/ghc/InteractiveUI.hs
+@@ -14,6 +14,7 @@
+ 
+ #include "HsVersions.h"
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import qualified GhciMonad as GhciMonad
+ import GhciMonad hiding (runStmt)
+ import GhciTags
+@@ -613,7 +614,7 @@
+ 
+ runStmt :: String -> SingleStep -> GHCi Bool
+ runStmt stmt step
+- | null (filter (not.isSpace) stmt) = return False
++ | null (filter (not . isSpace) stmt) = return False
+  | ["import", mod] <- words stmt    = keepGoing' setContext ('+':mod)
+  | otherwise
+  = do result <- GhciMonad.runStmt stmt step
+@@ -1224,7 +1225,7 @@
+                       compare `on` (map (fmap (map moduleNameFS)) . fst)
+             group []            = []
+             group mts@((m,_):_) = (m,map snd g) : group ng
+-              where (g,ng) = partition ((==m).fst) mts
++              where (g,ng) = partition ((==m) . fst) mts
+ 
+         let prettyThings = map (pretty pefas) things
+             prettyThings' | bang      = annotate $ zip modNames prettyThings
+@@ -1373,7 +1374,7 @@
+   setGHCiState st{ editor = cmd }
+ 
+ setStop str@(c:_) | isDigit c
+-  = do let (nm_str,rest) = break (not.isDigit) str
++  = do let (nm_str,rest) = break (not . isDigit) str
+            nm = read nm_str
+        st <- getGHCiState
+        let old_breaks = breaks st
+@@ -1603,14 +1604,14 @@
+ 
+ completeIdentifier = wrapIdentCompleter $ \w -> do
+   rdrs <- GHC.getRdrNamesInScope
+-  return (filter (w `isPrefixOf`) (map (showSDoc.ppr) rdrs))
++  return (filter (w `isPrefixOf`) (map (showSDoc . ppr) rdrs))
+ 
+ completeModule = wrapIdentCompleter $ \w -> do
+   dflags <- GHC.getSessionDynFlags
+   let pkg_mods = allExposedModules dflags
+   loaded_mods <- liftM (map GHC.ms_mod_name) getLoadedModules
+   return $ filter (w `isPrefixOf`)
+-        $ map (showSDoc.ppr) $ loaded_mods ++ pkg_mods
++        $ map (showSDoc . ppr) $ loaded_mods ++ pkg_mods
+ 
+ completeHomeModule = wrapIdentCompleter listHomeModules
+ 
+@@ -1619,7 +1620,7 @@
+     g <- GHC.getModuleGraph
+     let home_mods = map GHC.ms_mod_name g
+     return $ sort $ filter (w `isPrefixOf`) 
+-            $ map (showSDoc.ppr) home_mods
++            $ map (showSDoc . ppr) home_mods
+ 
+ completeSetOptions = wrapCompleter flagWordBreakChars $ \w -> do
+   return (filter (w `isPrefixOf`) options)
+@@ -2192,7 +2193,7 @@
+ discardActiveBreakPoints :: GHCi ()
+ discardActiveBreakPoints = do
+    st <- getGHCiState
+-   mapM (turnOffBreak.snd) (breaks st)
++   mapM (turnOffBreak . snd) (breaks st)
+    setGHCiState $ st { breaks = [] }
+ 
+ deleteBreak :: Int -> GHCi ()
+@@ -2204,7 +2205,7 @@
+       then printForUser (text "Breakpoint" <+> ppr identity <+>
+                          text "does not exist")
+       else do
+-           mapM (turnOffBreak.snd) this
++           mapM (turnOffBreak . snd) this
+            setGHCiState $ st { breaks = rest }
+ 
+ turnOffBreak :: BreakLocation -> GHCi Bool
+--- a/ghc/Main.hs
++++ b/ghc/Main.hs
+@@ -13,6 +13,7 @@
+ #include "HsVersions.h"
+ 
+ -- The official GHC API
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import qualified GHC
+ import GHC		( DynFlags(..), HscTarget(..),
+                           GhcMode(..), GhcLink(..),
+--- a/libraries/Cabal/Distribution/Compat/CopyFile.hs
++++ b/libraries/Cabal/Distribution/Compat/CopyFile.hs
+@@ -28,7 +28,8 @@
+          ( ioeSetLocation )
+ #endif
+ import System.Directory
+-         ( renameFile, removeFile )
++         ( removeFile )
++import DirectoryCompat ( renameFile )
+ import Distribution.Compat.TempFile
+          ( openBinaryTempFile )
+ import System.FilePath
+@@ -42,17 +43,11 @@
+ #ifndef mingw32_HOST_OS
+ import System.Posix.Types
+          ( FileMode )
+-import System.Posix.Internals
+-         ( c_chmod )
++-- mhs: no System.Posix.Internals or throwErrnoPathIfMinus1_ in MicroHs;
++-- chmod is imported directly and a -1 result raised as an IOError.
+ import Foreign.C
+-         ( withCString )
+-#if __GLASGOW_HASKELL__ >= 608
+-import Foreign.C
+-         ( throwErrnoPathIfMinus1_ )
+-#else
+-import Foreign.C
+-         ( throwErrnoIfMinus1_ )
+-#endif
++         ( CString, CInt, withCString )
++foreign import ccall unsafe "chmod" c_chmod :: CString -> CInt -> IO CInt
+ #endif /* mingw32_HOST_OS */
+ 
+ copyOrdinaryFile, copyExecutableFile :: FilePath -> FilePath -> IO ()
+@@ -67,11 +62,8 @@
+ setFileMode :: FilePath -> FileMode -> IO ()
+ setFileMode name m =
+   withCString name $ \s -> do
+-#if __GLASGOW_HASKELL__ >= 608
+-    throwErrnoPathIfMinus1_ "setFileMode" name (c_chmod s m)
+-#else
+-    throwErrnoIfMinus1_                   name (c_chmod s m)
+-#endif
++    r <- c_chmod s (fromIntegral m)
++    when (r == -1) $ ioError (userError ("setFileMode: chmod failed: " ++ name))
+ #else
+ setFileOrdinary   _ = return ()
+ setFileExecutable _ = return ()
+--- a/libraries/Cabal/Distribution/Compat/ReadP.hs
++++ b/libraries/Cabal/Distribution/Compat/ReadP.hs
+@@ -70,6 +70,7 @@
+   )
+  where
+ 
++import qualified Control.Applicative as A
+ import Control.Monad( MonadPlus(..), liftM2 )
+ import Data.Char (isSpace)
+ 
+@@ -88,6 +89,10 @@
+ 
+ -- Monad, MonadPlus
+ 
++instance Functor (P s) where { fmap f m = m >>= \x -> return (f x) }
++instance Applicative (P s) where { pure x = return x; mf <*> mx = mf >>= \f -> mx >>= \x -> return (f x) }
++instance MonadFail (P s) where
++  fail _ = Fail
+ instance Monad (P s) where
+   return x = Result x Fail
+ 
+@@ -97,8 +102,8 @@
+   (Result x p) >>= k = k x `mplus` (p >>= k)
+   (Final r)    >>= k = final [ys' | (x,s) <- r, ys' <- run (k x) s]
+ 
+-  fail _ = Fail
+ 
++instance A.Alternative (P s) where { empty = mzero; (<|>) = mplus }
+ instance MonadPlus (P s) where
+   mzero = Fail
+ 
+@@ -139,9 +144,11 @@
+ instance Functor (Parser r s) where
+   fmap h (R f) = R (\k -> f (k . h))
+ 
++instance Applicative (Parser r s) where { pure x = return x; mf <*> mx = mf >>= \f -> mx >>= \x -> return (f x) }
++instance MonadFail (Parser r s) where
++  fail _    = R (\_ -> Fail)
+ instance Monad (Parser r s) where
+   return x  = R (\k -> k x)
+-  fail _    = R (\_ -> Fail)
+   R m >>= f = R (\k -> m (\a -> let R m' = f a in m' k))
+ 
+ --instance MonadPlus (Parser r s) where
+--- a/libraries/Cabal/Distribution/Compat/TempFile.hs
++++ b/libraries/Cabal/Distribution/Compat/TempFile.hs
+@@ -1,152 +1,11 @@
+-{-# OPTIONS -cpp #-}
+--- OPTIONS required for ghc-6.4.x compat, and must appear first
+-{-# LANGUAGE CPP #-}
+-{-# OPTIONS_GHC -cpp #-}
+-{-# OPTIONS_NHC98 -cpp #-}
+-{-# OPTIONS_JHC -fcpp #-}
++-- mhs: MicroHs's System.IO has openTempFile and openBinaryTempFile; the
++-- GHC branch this replaces reimplemented them over System.Posix.Internals
++-- and GHC.Handle, which MicroHs does not have.
+ -- #hide
+ module Distribution.Compat.TempFile (openTempFile, openBinaryTempFile,
+                                      openNewBinaryFile) where
+ 
+-#if __NHC__ || __HUGS__
+-import System.IO              (openFile, openBinaryFile,
+-                               Handle, IOMode(ReadWriteMode))
+-import System.Directory       (doesFileExist)
+-import System.FilePath        ((</>), (<.>), splitExtension)
+-#if __NHC__
+-import System.Posix.Types (CPid(..))
+-foreign import ccall unsafe "getpid" c_getpid :: IO CPid
+-#else
+-import System.Posix.Internals (c_getpid)
+-#endif
+-#else
+-import System.IO
+-import Data.Bits
+-import System.Posix.Internals
+-import Foreign.C
+-import GHC.Handle
+-import Distribution.Compat.Exception
+-#endif
+-
+--- ------------------------------------------------------------
+--- * temporary files
+--- ------------------------------------------------------------
+-
+--- This is here for Haskell implementations that do not come with
+--- System.IO.openTempFile. This includes nhc-1.20, hugs-2006.9.
+--- TODO: Not sure about jhc
+-
+-#if __NHC__ || __HUGS__
+--- use a temporary filename that doesn't already exist.
+--- NB. *not* secure (we don't atomically lock the tmp file we get)
+-openTempFile :: FilePath -> String -> IO (FilePath, Handle)
+-openTempFile tmp_dir template
+-  = do x <- getProcessID
+-       findTempName x
+-  where
+-    (templateBase, templateExt) = splitExtension template
+-    findTempName :: Int -> IO (FilePath, Handle)
+-    findTempName x
+-      = do let path = tmp_dir </> (templateBase ++ show x) <.> templateExt
+-           b  <- doesFileExist path
+-           if b then findTempName (x+1)
+-                else do hnd <- openFile path ReadWriteMode
+-                        return (path, hnd)
+-
+-openBinaryTempFile :: FilePath -> String -> IO (FilePath, Handle)
+-openBinaryTempFile tmp_dir template
+-  = do x <- getProcessID
+-       findTempName x
+-  where
+-    (templateBase, templateExt) = splitExtension template
+-    findTempName :: Int -> IO (FilePath, Handle)
+-    findTempName x
+-      = do let path = tmp_dir </> (templateBase ++ show x) <.> templateExt
+-           b  <- doesFileExist path
+-           if b then findTempName (x+1)
+-                else do hnd <- openBinaryFile path ReadWriteMode
+-                        return (path, hnd)
++import System.IO (Handle, openTempFile, openBinaryTempFile)
+ 
+ openNewBinaryFile :: FilePath -> String -> IO (FilePath, Handle)
+ openNewBinaryFile = openBinaryTempFile
+-
+-getProcessID :: IO Int
+-getProcessID = fmap fromIntegral c_getpid
+-#else
+--- This is a copy/paste of the openBinaryTempFile definition, but
+--- if uses 666 rather than 600 for the permissions. The base library
+--- needs to be changed to make this better.
+-openNewBinaryFile :: FilePath -> String -> IO (FilePath, Handle)
+-openNewBinaryFile dir template = do
+-  pid <- c_getpid
+-  findTempName pid
+-  where
+-    -- We split off the last extension, so we can use .foo.ext files
+-    -- for temporary files (hidden on Unix OSes). Unfortunately we're
+-    -- below filepath in the hierarchy here.
+-    (prefix,suffix) =
+-       case break (== '.') $ reverse template of
+-         -- First case: template contains no '.'s. Just re-reverse it.
+-         (rev_suffix, "")       -> (reverse rev_suffix, "")
+-         -- Second case: template contains at least one '.'. Strip the
+-         -- dot from the prefix and prepend it to the suffix (if we don't
+-         -- do this, the unique number will get added after the '.' and
+-         -- thus be part of the extension, which is wrong.)
+-         (rev_suffix, '.':rest) -> (reverse rest, '.':reverse rev_suffix)
+-         -- Otherwise, something is wrong, because (break (== '.')) should
+-         -- always return a pair with either the empty string or a string
+-         -- beginning with '.' as the second component.
+-         _                      -> error "bug in System.IO.openTempFile"
+-
+-    oflags = rw_flags .|. o_EXCL .|. o_BINARY
+-
+-    findTempName x = do
+-      fd <- withCString filepath $ \ f ->
+-              c_open f oflags 0o666
+-      if fd < 0
+-       then do
+-         errno <- getErrno
+-         if errno == eEXIST
+-           then findTempName (x+1)
+-           else ioError (errnoToIOError "openNewBinaryFile" errno Nothing (Just dir))
+-       else do
+-         -- XXX We want to tell fdToHandle what the filepath is,
+-         -- as any exceptions etc will only be able to report the
+-         -- fd currently
+-         h <-
+-#if __GLASGOW_HASKELL__ >= 609
+-              fdToHandle fd
+-#elif __GLASGOW_HASKELL__ <= 606 && defined(mingw32_HOST_OS)
+-              -- fdToHandle is borked on Windows with ghc-6.6.x
+-              openFd (fromIntegral fd) Nothing False filepath
+-                                       ReadWriteMode True
+-#else
+-              fdToHandle (fromIntegral fd)
+-#endif
+-              `onException` c_close fd
+-         return (filepath, h)
+-      where
+-        filename        = prefix ++ show x ++ suffix
+-        filepath        = dir `combine` filename
+-
+-        -- XXX bits copied from System.FilePath, since that's not available here
+-        combine a b
+-                  | null b = a
+-                  | null a = b
+-                  | last a == pathSeparator = a ++ b
+-                  | otherwise = a ++ [pathSeparator] ++ b
+-
+--- XXX Should use filepath library
+-pathSeparator :: Char
+-#ifdef mingw32_HOST_OS
+-pathSeparator = '\\'
+-#else
+-pathSeparator = '/'
+-#endif
+-
+--- XXX Copied from GHC.Handle
+-std_flags, output_flags, rw_flags :: CInt
+-std_flags    = o_NONBLOCK   .|. o_NOCTTY
+-output_flags = std_flags    .|. o_CREAT
+-rw_flags     = output_flags .|. o_RDWR
+-#endif
+--- a/libraries/Cabal/Distribution/Compiler.hs
++++ b/libraries/Cabal/Distribution/Compiler.hs
+@@ -62,6 +62,7 @@
+   CompilerId(..),
+   ) where
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import Distribution.Version (Version(..))
+ 
+ import qualified System.Info (compilerName)
+--- a/libraries/Cabal/Distribution/PackageDescription/Parse.hs
++++ b/libraries/Cabal/Distribution/PackageDescription/Parse.hs
+@@ -60,6 +60,7 @@
+         showHookedBuildInfo,
+   ) where
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import Data.Char  (isSpace)
+ import Data.Maybe (listToMaybe, isJust)
+ import Data.List  (nub, unfoldr, partition, (\\))
+@@ -409,6 +410,9 @@
+ -- on the 'mtl' package.
+ newtype StT s m a = StT { runStT :: s -> m (a,s) }
+ 
++instance Monad m => Functor (StT s m) where { fmap f m = m >>= \x -> return (f x) }
++instance Monad m => Applicative (StT s m) where { pure x = return x; mf <*> mx = mf >>= \f -> mx >>= \x -> return (f x) }
++instance Monad m => MonadFail (StT s m) where { fail s = error s }
+ instance Monad m => Monad (StT s m) where
+     return a = StT (\s -> return (a,s))
+     StT f >>= g = StT $ \s -> do
+--- a/libraries/Cabal/Distribution/Package.hs
++++ b/libraries/Cabal/Distribution/Package.hs
+@@ -57,6 +57,7 @@
+         PackageFixedDeps(..),
+   ) where
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import Distribution.Version
+          ( Version(..), VersionRange(AnyVersion,ThisVersion), notThisVersion )
+ 
+--- a/libraries/Cabal/Distribution/ParseUtils.hs
++++ b/libraries/Cabal/Distribution/ParseUtils.hs
+@@ -66,6 +66,7 @@
+         UnrecFieldParser, warnUnrec, ignoreUnrec,
+   ) where
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import Distribution.Compiler (CompilerFlavor, parseCompilerFlavorCompat)
+ import Distribution.License
+ import Distribution.Version
+@@ -110,13 +111,16 @@
+ data ParseResult a = ParseFailed PError | ParseOk [PWarning] a
+         deriving Show
+ 
++instance Functor ParseResult where { fmap f m = m >>= \x -> return (f x) }
++instance Applicative ParseResult where { pure x = return x; mf <*> mx = mf >>= \f -> mx >>= \x -> return (f x) }
++instance MonadFail ParseResult where
++        fail s = ParseFailed (FromString s Nothing)
+ instance Monad ParseResult where
+         return x = ParseOk [] x
+         ParseFailed err >>= _ = ParseFailed err
+         ParseOk ws x >>= f = case f x of
+                                ParseFailed err -> ParseFailed err
+                                ParseOk ws' x' -> ParseOk (ws'++ws) x'
+-        fail s = ParseFailed (FromString s Nothing)
+ 
+ catchParseError :: ParseResult a -> (PError -> ParseResult a)
+                 -> ParseResult a
+--- a/libraries/Cabal/Distribution/Simple/Command.hs
++++ b/libraries/Cabal/Distribution/Simple/Command.hs
+@@ -186,11 +186,11 @@
+ 
+ boolOpt :: (b -> Maybe Bool) -> (Bool -> b) -> SFlags -> SFlags -> MkOptDescr (a -> b) (b -> a -> a) a
+ boolOpt g s sfT sfF _sf _lf@(n:_) d get set =
+-    BoolOpt d (sfT, ["enable-"++n]) (sfF, ["disable-"++n]) (set.s) (g.get)
++    BoolOpt d (sfT, ["enable-"++n]) (sfF, ["disable-"++n]) (set . s) (g . get)
+ boolOpt _ _ _ _ _ _ _ _ _ = error "Distribution.Simple.Setup.boolOpt: unreachable"
+ 
+ boolOpt' :: (b -> Maybe Bool) -> (Bool -> b) -> OptFlags -> OptFlags -> MkOptDescr (a -> b) (b -> a -> a) a
+-boolOpt' g s ffT ffF _sf _lf d get set = BoolOpt d ffT ffF (set.s) (g . get)
++boolOpt' g s ffT ffF _sf _lf d get set = BoolOpt d ffT ffF (set . s) (g . get)
+ 
+ -- | create a Choice option
+ choiceOpt :: Eq b => [(b,OptFlags,Description)] -> MkOptDescr (a -> b) (b -> a -> a) a
+--- a/libraries/Cabal/Distribution/Simple/Configure.hs
++++ b/libraries/Cabal/Distribution/Simple/Configure.hs
+@@ -130,7 +130,8 @@
+ import Data.Monoid
+     ( Monoid(..) )
+ import System.Directory
+-    ( doesFileExist, getModificationTime, createDirectoryIfMissing, getTemporaryDirectory )
++    ( doesFileExist, createDirectoryIfMissing, getTemporaryDirectory )
++import DirectoryCompat ( getModificationTime )
+ import System.Exit
+     ( ExitCode(..), exitWith )
+ import System.FilePath
+--- a/libraries/Cabal/Distribution/Simple/GHC.hs
++++ b/libraries/Cabal/Distribution/Simple/GHC.hs
+@@ -118,9 +118,9 @@
+ import Data.Char
+ import Data.List
+ import Data.Maybe               ( catMaybes )
+-import System.Directory         ( removeFile, renameFile,
+-                                  getDirectoryContents, doesFileExist,
++import System.Directory         ( removeFile, getDirectoryContents, doesFileExist,
+                                   getTemporaryDirectory )
++import DirectoryCompat ( renameFile )
+ import System.FilePath          ( (</>), (<.>), takeExtension,
+                                   takeDirectory, replaceExtension, splitExtension )
+ import System.IO (openFile, IOMode(WriteMode), hClose, hPutStrLn)
+--- a/libraries/Cabal/Distribution/Simple/Haddock.hs
++++ b/libraries/Cabal/Distribution/Simple/Haddock.hs
+@@ -93,8 +93,8 @@
+ import Distribution.Verbosity
+ import Language.Haskell.Extension
+ -- Base
+-import System.Directory(removeFile, doesFileExist,
+-                        removeDirectoryRecursive)
++import System.Directory(removeFile, doesFileExist)
++import DirectoryCompat ( removeDirectoryRecursive )
+ import Distribution.Compat.CopyFile
+          ( copyFile )
+ import Control.Monad ( when, unless )
+--- a/libraries/Cabal/Distribution/Simple.hs
++++ b/libraries/Cabal/Distribution/Simple.hs
+@@ -122,7 +122,8 @@
+ -- Base
+ import System.Environment(getArgs,getProgName)
+ import System.Directory(removeFile, doesFileExist,
+-                        doesDirectoryExist, removeDirectoryRecursive)
++                        doesDirectoryExist)
++import DirectoryCompat ( removeDirectoryRecursive )
+ import System.Exit
+ 
+ import Control.Monad   (when)
+--- a/libraries/Cabal/Distribution/Simple/Hugs.hs
++++ b/libraries/Cabal/Distribution/Simple/Hugs.hs
+@@ -83,8 +83,8 @@
+ import Control.Monad            ( unless, when, filterM )
+ import Data.List                ( nub, sort, isSuffixOf )
+ import System.Directory         ( Permissions(..), getPermissions,
+-                                  setPermissions, copyFile,
+-                                  removeDirectoryRecursive )
++                                  setPermissions, copyFile )
++import DirectoryCompat ( removeDirectoryRecursive )
+ import Distribution.Compat.Exception
+ 
+ -- -----------------------------------------------------------------------------
+--- a/libraries/Cabal/Distribution/Simple/InstallDirs.hs
++++ b/libraries/Cabal/Distribution/Simple/InstallDirs.hs
+@@ -73,7 +73,8 @@
+ import Data.List (isPrefixOf)
+ import Data.Maybe (fromMaybe)
+ import Data.Monoid (Monoid(..))
+-import System.Directory (getAppUserDataDirectory)
++import System.Directory ()
++import DirectoryCompat ( getAppUserDataDirectory )
+ import System.FilePath ((</>), isPathSeparator, pathSeparator)
+ #if __HUGS__ || __GLASGOW_HASKELL__ > 606
+ import System.FilePath (dropDrive)
+--- a/libraries/Cabal/Distribution/Simple/Install.hs
++++ b/libraries/Cabal/Distribution/Simple/Install.hs
+@@ -186,7 +186,7 @@
+     , let destFile = destIncludeDir </> relFile
+           destDir  = takeDirectory destFile ]
+   where
+-   relincdirs = "." : filter (not.isAbsolute) (includeDirs lbi)
++   relincdirs = "." : filter (not . isAbsolute) (includeDirs lbi)
+    lbi = libBuildInfo lib
+ 
+    findInc []         file = die ("can't find include file " ++ file)
+--- a/libraries/Cabal/Distribution/Simple/PreProcess.hs
++++ b/libraries/Cabal/Distribution/Simple/PreProcess.hs
+@@ -91,7 +91,8 @@
+ import Control.Monad (when, unless)
+ import Data.Maybe (fromMaybe)
+ import Data.List (nub)
+-import System.Directory (getModificationTime, doesFileExist)
++import System.Directory (doesFileExist)
++import DirectoryCompat ( getModificationTime )
+ import System.Info (os, arch)
+ import System.FilePath (splitExtension, dropExtensions, (</>), (<.>),
+                         takeDirectory, normalise, replaceExtension)
+--- a/libraries/Cabal/Distribution/Simple/Program.hs
++++ b/libraries/Cabal/Distribution/Simple/Program.hs
+@@ -112,7 +112,8 @@
+          ( simpleParse, display )
+ import Distribution.Verbosity
+ import System.Directory
+-         ( doesFileExist, findExecutable )
++         ( doesFileExist )
++import DirectoryCompat ( findExecutable )
+ import Control.Monad (join, foldM)
+ import Distribution.Compat.Exception (catchExit, catchIO)
+ 
+--- a/libraries/Cabal/Distribution/Simple/Register.hs
++++ b/libraries/Cabal/Distribution/Simple/Register.hs
+@@ -91,9 +91,9 @@
+ 
+ import System.FilePath ((</>), (<.>), isAbsolute)
+ import System.Directory (removeFile, getCurrentDirectory,
+-                         removeDirectoryRecursive,
+                          setPermissions, getPermissions,
+                          Permissions(executable))
++import DirectoryCompat ( removeDirectoryRecursive )
+ import System.IO.Error (try)
+ 
+ import Control.Monad (when)
+--- a/libraries/Cabal/Distribution/Simple/SrcDist.hs
++++ b/libraries/Cabal/Distribution/Simple/SrcDist.hs
+@@ -181,7 +181,7 @@
+   -- copy the install-include files
+   withLib $ \ l -> do
+     let lbi = libBuildInfo l
+-        relincdirs = "." : filter (not.isAbsolute) (includeDirs lbi)
++        relincdirs = "." : filter (not . isAbsolute) (includeDirs lbi)
+     incs <- mapM (findInc relincdirs) (installIncludes lbi)
+     flip mapM_ incs $ \(_,fpath) ->
+        copyFileTo verbosity targetDir fpath
+--- a/libraries/Cabal/Distribution/Simple/Utils.hs
++++ b/libraries/Cabal/Distribution/Simple/Utils.hs
+@@ -131,20 +131,20 @@
+     , copyFile )
+ import System.Environment
+     ( getProgName )
+-import System.Cmd
+-    ( rawSystem )
+ import System.Exit
+     ( exitWith, ExitCode(..) )
+ import System.FilePath
+     ( normalise, (</>), (<.>), takeDirectory, splitFileName
+     , splitExtension, splitExtensions )
+ import System.Directory
+-    ( createDirectoryIfMissing, renameFile, removeDirectoryRecursive )
++    ( createDirectoryIfMissing )
++import DirectoryCompat
++    ( renameFile, removeDirectoryRecursive )
+ import System.IO
+-    ( Handle, openFile, openBinaryFile, IOMode(ReadMode), hSetBinaryMode
++    ( Handle, openFile, openBinaryFile, IOMode(ReadMode)
+     , hGetContents, stderr, stdout, hPutStr, hFlush, hClose )
+ import System.IO.Error as IO.Error
+-    ( try, isDoesNotExistError )
++    ( tryIOError, catchIOError, isDoesNotExistError )
+ import qualified Control.Exception as Exception
+ 
+ import Distribution.Text
+@@ -158,7 +158,9 @@
+ 
+ import Control.Exception (evaluate)
+ 
+-#ifdef __GLASGOW_HASKELL__
++-- mhs: MicroHs's System.Process has no runInteractiveProcess; take
++-- Cabal's own non-GHC branch (system and a temporary file).
++#if 0
+ import Control.Concurrent (forkIO)
+ import System.Process (runInteractiveProcess, waitForProcess)
+ #else
+@@ -288,6 +290,12 @@
+         wrap _ line [] = [reverse line]
+ 
+ -- -----------------------------------------------------------------------------
++-- mhs: MicroHs's System.Cmd has system but not rawSystem. Run the command
++-- through the shell with every word single-quoted.
++rawSystem :: FilePath -> [String] -> IO ExitCode
++rawSystem path args = system (unwords (map quote (path:args)))
++  where quote w = "'" ++ concatMap (\c -> if c == '\'' then "'\\''" else [c]) w ++ "'"
++
+ -- rawSystem variants
+ maybeExit :: IO ExitCode -> IO ()
+ maybeExit cmd = do
+@@ -324,7 +332,7 @@
+ rawSystemStdout' verbosity path args = do
+   printRawCommandAndArgs verbosity path args
+ 
+-#ifdef __GLASGOW_HASKELL__
++#if 0
+   Exception.bracket
+      (runInteractiveProcess path args Nothing Nothing)
+      (\(inh,outh,errh,_) -> hClose inh >> hClose outh >> hClose errh)
+@@ -544,7 +552,7 @@
+          let cp :: FilePath -> IO ()
+              cp f = let srcFile  = src  </> f
+                         destFile = dest </> f
+-                    in  do success <- try (copyFileVerbose verbosity srcFile destFile)
++                    in  do success <- tryIOError (copyFileVerbose verbosity srcFile destFile)
+                            case success of
+                               Left e  -> do isDir <- doesDirectoryExist srcFile
+                                             -- If f is not a directory, re-throw the error
+@@ -648,7 +656,7 @@
+ --
+ rewriteFile :: FilePath -> String -> IO ()
+ rewriteFile path newContent =
+-  flip catch mightNotExist $ do
++  flip catchIOError mightNotExist $ do
+     existingContent <- readFile path
+     evaluate (length existingContent)
+     unless (existingContent == newContent) $
+--- a/libraries/Cabal/Distribution/System.hs
++++ b/libraries/Cabal/Distribution/System.hs
+@@ -27,6 +27,7 @@
+   buildPlatform,
+   ) where
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import qualified System.Info (os, arch)
+ import qualified Data.Char as Char (toLower, isAlphaNum)
+ 
+--- a/libraries/Cabal/Distribution/Version.hs
++++ b/libraries/Cabal/Distribution/Version.hs
+@@ -54,6 +54,7 @@
+ 
+  ) where
+ 
++import Prelude hiding ((<>))  -- mhs: hide Prelude's, the module uses its own
+ import Data.Version     ( Version(..) )
+ 
+ import Distribution.Text ( Text(..) )
+@@ -63,6 +64,17 @@
+ import Text.PrettyPrint ((<>), (<+>))
+ import qualified Data.Char as Char (isDigit)
+ 
++-- mhs: MicroHs derives Show for Data.Version but not Read, which VersionRange's
++-- derived Read needs. This reads the record syntax the derived Show writes.
++instance Read Version where
++  readsPrec d = readParen (d > 11) $ \r ->
++    [ (Version b t, s11)
++    | ("Version", s1) <- lex r, ("{", s2) <- lex s1
++    , ("versionBranch", s3) <- lex s2, ("=", s4) <- lex s3, (b, s5) <- readsPrec 0 s4
++    , (",", s6) <- lex s5
++    , ("versionTags", s7) <- lex s6, ("=", s8) <- lex s7, (t, s9) <- readsPrec 0 s8
++    , ("}", s11) <- lex s9 ]
++
+ -- -----------------------------------------------------------------------------
+ -- Version ranges
+ 
+--- a/libraries/hpc/Trace/Hpc/Mix.hs
++++ b/libraries/hpc/Trace/Hpc/Mix.hs
+@@ -19,7 +19,8 @@
+   where
+ 
+ import System.Time (ClockTime(..))
+-import System.Directory (getModificationTime)
++import System.Directory ()
++import qualified DirectoryCompat as System.Directory ( getModificationTime )
+ import System.IO   (FilePath)
+ import Data.Maybe (catMaybes)
+ import Data.Tree
+@@ -30,7 +31,8 @@
+ -- in the list
+ 
+ import Trace.Hpc.Util (HpcPos, insideHpcPos, Hash, HpcHash(..))
+-import Trace.Hpc.Tix 
++import Trace.Hpc.Tix
++import System.IO.Error (catchIOError)
+ 
+ -- | 'Mix' is the information about a modules static properties, like 
+ -- location of Tix's in a file.
+@@ -99,7 +101,7 @@
+ 				     Left  _   -> True
+ 		                     Right tix -> h == tixModuleHash tix
+ 		                  ) -> return $ Just r
+-			   _ -> return $ Nothing) `catch` (\ _ -> return $ Nothing)			
++			   _ -> return $ Nothing) `catchIOError` (\ _ -> return $ Nothing)			
+ 		   | dirName <- dirNames
+ 		   ] 
+    case catMaybes res of
+--- a/libraries/hpc/Trace/Hpc/Tix.hs
++++ b/libraries/hpc/Trace/Hpc/Tix.hs
+@@ -10,6 +10,7 @@
+ 
+ import Data.List (isSuffixOf)
+ import Trace.Hpc.Util(Hash)
++import System.IO.Error (catchIOError)
+ 
+ -- 'Tix ' is the storage format for our dynamic imformation about what
+ -- boxes are ticked.
+@@ -36,8 +37,8 @@
+ readTix :: String
+ 	-> IO (Maybe Tix)
+ readTix tix_filename = 
+-  catch (do contents <- readFile $ tix_filename
+-	    return $ Just $ read contents)
++  catchIOError (do contents <- readFile $ tix_filename
++                   return $ Just $ read contents)
+ 	(\ _ -> return $ Nothing)
+ 
+ -- write a Tix File.
