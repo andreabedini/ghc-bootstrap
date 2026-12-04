@@ -45,6 +45,8 @@
 !/build/rts622/*.c
 !/build/rts622/alias-test/*.c
 !/build/probe610/shims610/**/*.hs
+!/build/probe610/cbits610.[ch]
+!/build/probe610/mhs-patches/*.patch
 !/build/probe610/tree.diff
 # result tables the scripts read
 !/build/order-6.2.2.txt
@@ -76,6 +78,7 @@
 /build/ghc66-by-622/ghc622-inst/src/
 /build/probe610/ghc-6.10.4/
 /build/probe610/orig/
+/build/probe610/mhs-rec/
 /build/.stale-*/
 
 # ---- caches, scratch and tool state, anywhere ----

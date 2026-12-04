@@ -13,7 +13,9 @@ import Foreign.C.String (CString, withCString)
 import Foreign.C.Types (CInt(..))
 import System.Directory (doesDirectoryExist, doesFileExist, getDirectoryContents, removeFile)
 import System.Environment (getEnv)
-import System.Time (ClockTime)
+import Data.Int (Int64)
+import System.IO.Error (doesNotExistErrorType, mkIOError)
+import System.Time (ClockTime(..))
 
 foreign import ccall "rename" c_rename :: CString -> CString -> IO CInt
 foreign import ccall "rmdir"  c_rmdir  :: CString -> IO CInt
@@ -23,10 +25,16 @@ check what path act = do
   r <- act
   when (r /= 0) $ ioError (userError (what ++ ": failed on " ++ path))
 
--- No stat in MicroHs. Compiling never calls it; --make's recompilation
--- check does, and would need a stat primitive.
+-- No stat in MicroHs: ghc610_mtime (cbits610.c) gives the seconds, -1 when
+-- stat fails, which becomes a does-not-exist error as directory's would.
+foreign import ccall "ghc610_mtime" c_mtime :: CString -> IO Int64
+
 getModificationTime :: FilePath -> IO ClockTime
-getModificationTime _ = ioError (userError "getModificationTime: no stat in MicroHs")
+getModificationTime path = do
+  t <- withCString path c_mtime
+  if t < 0
+    then ioError (mkIOError doesNotExistErrorType "getModificationTime" Nothing (Just path))
+    else return (TOD (toInteger t) 0)
 
 renameFile :: FilePath -> FilePath -> IO ()
 renameFile from to =

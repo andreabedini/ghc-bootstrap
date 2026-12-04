@@ -18,6 +18,26 @@
  import Outputable
  import qualified Pretty
  import Unique
+--- a/compiler/basicTypes/Module.lhs-boot
++++ b/compiler/basicTypes/Module.lhs-boot
+@@ -1,10 +1,14 @@
+ \begin{code}
+ module Module where
+ 
+-data Module
++-- The whole record, not an abstract Module with moduleName and
++-- modulePackageId as plain values: mhs 0.17 cannot link a boot-declared
++-- value whose definition is a field selector ("No definition found").
+ data ModuleName
+ data PackageId
+-moduleName :: Module -> ModuleName
+-modulePackageId :: Module -> PackageId
++data Module = Module {
++   modulePackageId :: !PackageId,
++   moduleName      :: !ModuleName
++  }
+ packageIdString :: PackageId -> String
+ \end{code}
 --- a/compiler/basicTypes/Name.lhs
 +++ b/compiler/basicTypes/Name.lhs
 @@ -69,6 +69,7 @@
@@ -1423,7 +1443,7 @@
  #endif
  
 -import System.Process   ( runInteractiveProcess, getProcessExitCode )
-+import ProcessCompat    ( runInteractiveProcess, getProcessExitCode )
++import ProcessCompat    ( runProcessToFile )  -- mhs: no runInteractiveProcess
  import Control.Concurrent
  import FastString
  import SrcLoc           ( SrcLoc, mkSrcLoc, noSrcSpan, mkSrcSpan )
@@ -1454,7 +1474,78 @@
           rc <- builderMainLoop dflags filter_fn pgm real_args mb_env
           case rc of
             ExitSuccess{} -> return (rc, False)
-@@ -813,7 +816,7 @@
+@@ -685,50 +688,30 @@
+ builderMainLoop :: DynFlags -> (String -> String) -> FilePath
+                 -> [String] -> Maybe [(String, String)]
+                 -> IO ExitCode
++-- mhs: no runInteractiveProcess. The program runs to completion with its
++-- stdout and stderr in a temporary file (ProcessCompat.runProcessToFile),
++-- then readerProc turns that file into messages, in this thread, and the
++-- channel is drained to log_action as the original loop did.
+ builderMainLoop dflags filter_fn pgm real_args mb_env = do
++  out <- newTempName dflags "out"
++  rc <- runProcessToFile pgm real_args mb_env out
+   chan <- newChan
+-  (hStdIn, hStdOut, hStdErr, hProcess) <- runInteractiveProcess pgm real_args Nothing mb_env
+-
+-  -- and run a loop piping the output from the compiler to the log_action in DynFlags
+-  hSetBuffering hStdOut LineBuffering
+-  hSetBuffering hStdErr LineBuffering
+-  forkIO (readerProc chan hStdOut filter_fn)
+-  forkIO (readerProc chan hStdErr filter_fn)
+-  -- we don't want to finish until 2 streams have been completed
+-  -- (stdout and stderr)
+-  -- nor until 1 exit code has been retrieved.
+-  rc <- loop chan hProcess (2::Integer) (1::Integer) ExitSuccess
+-  -- after that, we're done here.
+-  hClose hStdIn
+-  hClose hStdOut
+-  hClose hStdErr
++  hdl <- openFile out ReadMode
++  readerProc chan hdl filter_fn
++  drain chan
++  hClose hdl
+   return rc
+   where
+-    -- status starts at zero, and increments each time either
+-    -- a reader process gets EOF, or the build proc exits.  We wait
+-    -- for all of these to happen (status==3).
+-    -- ToDo: we should really have a contingency plan in case any of
+-    -- the threads dies, such as a timeout.
+-    loop _    _        0 0 exitcode = return exitcode
+-    loop chan hProcess t p exitcode = do
+-      mb_code <- if p > 0
+-                   then getProcessExitCode hProcess
+-                   else return Nothing
+-      case mb_code of
+-        Just code -> loop chan hProcess t (p-1) code
+-        Nothing
+-          | t > 0 -> do
+-              msg <- readChan chan
+-              case msg of
+-                BuildMsg msg -> do
+-                  log_action dflags SevInfo noSrcSpan defaultUserStyle msg
+-                  loop chan hProcess t p exitcode
+-                BuildError loc msg -> do
+-                  log_action dflags SevError (mkSrcSpan loc loc) defaultUserStyle msg
+-                  loop chan hProcess t p exitcode
+-                EOF ->
+-                  loop chan hProcess (t-1) p exitcode
+-          | otherwise -> loop chan hProcess t p exitcode
++    drain chan = do
++      msg <- readChan chan
++      case msg of
++        BuildMsg msg' -> do
++          log_action dflags SevInfo noSrcSpan defaultUserStyle msg'
++          drain chan
++        BuildError loc msg' -> do
++          log_action dflags SevError (mkSrcSpan loc loc) defaultUserStyle msg'
++          drain chan
++        EOF -> return ()
+ 
+ readerProc :: Chan BuildMessage -> Handle -> (String -> String) -> IO ()
+ readerProc chan hdl filter_fn =
+@@ -813,7 +796,7 @@
          ; unless (dopt Opt_DryRun dflags) $ do {
  
             -- And run it!

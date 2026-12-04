@@ -1,0 +1,19 @@
+--- src/MicroHs/TypeCheck.hs
++++ src/MicroHs/TypeCheck.hs
+@@ -2263,10 +2263,14 @@
+ 
+ -- Do a record update using case.
+ dsUpdateCase :: [Constr] -> Expr -> [(Ident, Expr)] -> Expr
+-dsUpdateCase cs e ies = chkUsed $ ECase e $ map mkArm cs
++dsUpdateCase cs e ies = chkUsed $ ECase e $ map mkArm rcs ++ dflt
+   where
+     loc = getSLoc e
+-    mkArm (Constr _ _ _ _ (Left _)) = (x, oneAlt x) where x = EVar $ mkIdentSLoc loc "x"
++    -- The record constructors' arms first: a constructor without fields
++    -- has no arm of its own but shares one default arm, placed last, as a
++    -- variable pattern matches everything.
++    rcs = [ c | c@(Constr _ _ _ _ (Right _)) <- cs ]
++    dflt = [ (x, oneAlt x) | length rcs < length cs ] where x = EVar $ mkIdentSLoc loc "x"
+     mkArm (Constr _ _ c _ (Right fs)) = (eApps (EVar c) xs, oneAlt $ eApps (EVar c) (zipWith fld xs fs))
+       where xs = [ EVar $ mkIdentSLoc loc $ "x$" ++ show i | i <- [1..length fs] ]
+             fld x (i, _) = fromMaybe x $ lookup i ies
