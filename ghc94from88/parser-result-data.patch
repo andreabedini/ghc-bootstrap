@@ -1,0 +1,50 @@
+--- a/compiler/GHC/Parser/Lexer.x.source
++++ b/compiler/GHC/Parser/Lexer.x.source
+@@ -46,7 +46,6 @@
+ {-# LANGUAGE MultiWayIf #-}
+ {-# LANGUAGE UnboxedTuples #-}
+ {-# LANGUAGE UnboxedSums #-}
+-{-# LANGUAGE UnliftedNewtypes #-}
+ {-# LANGUAGE PatternSynonyms #-}
+ 
+ 
+@@ -2325,25 +2324,20 @@
+   deriving Show
+ 
+ -- | The result of running a parser.
+-newtype ParseResult a = PR (# (# PState, a #) | PState #)
+-
+--- | The parser has consumed a (possibly empty) prefix of the input and produced
+--- a result. Use 'getPsMessages' to check for accumulated warnings and non-fatal
+--- errors.
+---
+--- The carried parsing state can be used to resume parsing.
+-pattern POk :: PState -> a -> ParseResult a
+-pattern POk s a = PR (# (# s , a #) | #)
+-
+--- | The parser has consumed a (possibly empty) prefix of the input and failed.
+---
+--- The carried parsing state can be used to resume parsing. It is the state
+--- right before failure, including the fatal parse error. 'getPsMessages' and
+--- 'getPsErrorMessages' must return a non-empty bag of errors.
+-pattern PFailed :: PState -> ParseResult a
+-pattern PFailed s = PR (# | s #)
+-
+-{-# COMPLETE POk, PFailed #-}
++data ParseResult a
++  -- | The parser has consumed a (possibly empty) prefix of the input and
++  -- produced a result. Use 'getPsMessages' to check for accumulated warnings
++  -- and non-fatal errors.
++  --
++  -- The carried parsing state can be used to resume parsing.
++  = POk PState a
++  -- | The parser has consumed a (possibly empty) prefix of the input and
++  -- failed.
++  --
++  -- The carried parsing state can be used to resume parsing. It is the state
++  -- right before failure, including the fatal parse error. 'getPsMessages'
++  -- and 'getPsErrorMessages' must return a non-empty bag of errors.
++  | PFailed PState
+ 
+ -- | Test whether a 'WarningFlag' is set
+ warnopt :: WarningFlag -> ParserOpts -> Bool

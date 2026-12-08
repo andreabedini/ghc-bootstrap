@@ -1,0 +1,20 @@
+--- a/libraries/template-haskell/Language/Haskell/TH/Lib/Internal.hs
++++ b/libraries/template-haskell/Language/Haskell/TH/Lib/Internal.hs
+@@ -1,5 +1,4 @@
+ {-# LANGUAGE PolyKinds #-}
+-{-# LANGUAGE StandaloneKindSignatures #-}
+ {-# LANGUAGE Trustworthy #-}
+ 
+ -- |
+@@ -32,10 +31,8 @@
+ ----------------------------------------------------------
+ 
+ -- | Representation-polymorphic since /template-haskell-2.17.0.0/.
+-type TExpQ :: TYPE r -> Kind.Type
+-type TExpQ a = Q (TExp a)
++type TExpQ (a :: TYPE r) = Q (TExp a)
+ 
+-type CodeQ :: TYPE r -> Kind.Type
+ type CodeQ = Code Q
+ 
+ type InfoQ               = Q Info

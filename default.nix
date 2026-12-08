@@ -37,6 +37,8 @@
 #   nix-build -A ghc610mhs GHC 6.10.4's compiler compiled by mhs, with no 6.2.2 or 6.6: a
 #                          probe of a shorter chain, not part of this one (ghc610mhs/:
 #                          .mhs .tree .hc .ghcPrim)
+#   nix-build -A ghc94from88  GHC 9.4.8 built by 8.8.4, skipping 9.0.2: a probe of
+#                          a shorter chain (ghc94from88/: .happy120 .control)
 #
 # The packages live in their own scope (lib.makeScope): inside it, callPackage
 # resolves hugs, mhs, cpphs, happy and ghc622 to these, not to nixpkgs'
@@ -70,4 +72,5 @@ pkgs.lib.makeScope pkgs.newScope (self: {
   ghc98 = self.callPackage ./ghc98 { };
   ghc912 = self.callPackage ./ghc912 { };
   ghc914 = self.callPackage ./ghc914 { };
+  ghc94from88 = self.callPackage ./ghc94from88 { };
 })
