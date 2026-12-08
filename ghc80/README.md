@@ -2,7 +2,7 @@
 
 Built by the chain's [GHC 7.8.4](../ghc78/README.md) with `configure && make`:
 registerised with the native code generator, no GHCi, static only. It builds
-[GHC 8.4.4](../ghc84/README.md). 8.0.2 asks for 7.8 or later; 7.10 is skipped.
+[GHC 8.8.4](../ghc88/README.md). 8.0.2 asks for 7.8 or later; 7.10 is skipped.
 
 ```sh
 nix-build -A ghc80

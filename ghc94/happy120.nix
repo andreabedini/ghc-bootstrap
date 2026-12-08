@@ -1,5 +1,5 @@
-# happy 1.20.1.1, the happy GHC 9.4 and 9.8 ask for (>= 1.20.0), compiled
-# by the chain's GHC 9.0.2 with its own Setup.hs (Cabal 3.4), and with none
+# happy 1.20.1.1, the happy GHC 9.4 to 9.14 ask for (>= 1.20.0), compiled
+# by the chain's GHC 8.8.4 with its own Setup.hs (Cabal 3.0), and with none
 # of the parsers its Hackage tarball ships:
 #
 #   gen 1  src/Parser.hs and src/AttrGrammarParser.hs from the grammars
@@ -22,7 +22,7 @@
 , fetchurl
 , gmp
 , happy
-, ghc90
+, ghc88
 }:
 
 let
@@ -40,11 +40,11 @@ stdenv.mkDerivation {
     url = "https://hackage.haskell.org/package/happy-1.20.1.1/happy-1.20.1.1.tar.gz";
     sha256 = "8b4e7dc5a6c5fd666f8f7163232931ab28746d0d17da8fa1cbd68be9e878881b";
   };
-  nativeBuildInputs = [ ghc90 happy ];
-  buildInputs = [ gmp ];   # programs linked by 9.0.2 need -lgmp
+  nativeBuildInputs = [ ghc88 happy ];
+  buildInputs = [ gmp ];   # programs linked by 8.8.4 need -lgmp
   hardeningDisable = [ "all" ];
   dontStrip = true;
-  env = ghc90.nonPie;
+  env = ghc88.nonPie;
 
   buildPhase = ''
     runHook preBuild

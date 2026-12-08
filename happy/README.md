@@ -2,7 +2,7 @@
 
 The parser generator that regenerates GHC 6.2.2's parsers, compiled by
 [mhs](../mhs/README.md). Later GHCs build their own happy (1.16, 1.19.5 again,
-1.19.12, 1.20.1.1), and each of those starts from this one.
+1.20.1.1), and each of those starts from this one.
 
 ```sh
 nix-build -A happy

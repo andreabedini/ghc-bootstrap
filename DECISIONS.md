@@ -490,10 +490,11 @@ because fptools' loops carry on past a failing subdirectory and `make` still
 exits 0.
 
 **Every later version is one `configure && make` derivation**, or one
-Hadrian derivation from 9.8.4 (D53, D54). Each release's `configure.ac`
-names the oldest GHC that may build it; the shortest chain is 6.2.2 → 6.6 →
-6.10.4 → 6.12.3 → 7.4.2 → 7.8.4 → 8.0.2 → 8.4.4 → 8.8.4 → 9.0.2 → 9.4.8 →
-9.8.4 → 9.12.4 → 9.14.1.
+Hadrian derivation from 9.12.4 (D53, D54). Each release's `configure.ac`
+names the oldest GHC that may build it. Up to 8.0.2 the chain follows those
+floors; above it three are lowered (D61). The chain is 6.2.2 → 6.6 →
+6.10.4 → 6.12.3 → 7.4.2 → 7.8.4 → 8.0.2 → 8.8.4 → 9.4.8 → 9.12.4 →
+9.14.1.
 
 **Registerised from 6.12.** The unregisterised 6.10.4 builds 6.12.3 with
 `GhcUnregisterised = NO`, `GhcWithNativeCodeGen = YES` and `-fasm` for the
@@ -523,31 +524,31 @@ inside Nix the cc wrapper's rpath takes care of it.
 
 ---
 
-## D53 — 8.0.2 to 9.4.8 by `configure && make`; Hadrian from 9.8.4, through `bootstrap.py`
+## D53 — 8.0.2 to 9.4.8 by `configure && make`; Hadrian from 9.12.4, through `bootstrap.py`
 
-Each version below is built the way nixpkgs and Guix build that release; none
-of the fixes is about the boot compiler.
+Each version below is built the way nixpkgs and Guix build that release; the
+fixes here are for the host, and those for the boot compiler are D61's.
 
 - **8.0.2**: `-std=gnu89 -fpermissive -fwrapv`, which the 2004-2012 sources
   need under gcc 15, break integer-gmp's C99 cbits, so 8.x and later take
   `-std=gnu11 -w`. iserv links `-lHSrts_thr`, so the threaded RTS way is
   built (`GhcRTSWays = thr`).
-- **8.4.4**: configure takes `CC=gcc` (`--with-gcc` is obsolete).
-- **8.8.4**: configure takes `GHC=`. A GHCi-less 8.8.4 does not compile
+- **8.8.4**: configure takes `CC=gcc` (`--with-gcc` is obsolete) and
+  `GHC=`. A GHCi-less 8.8.4 does not compile
   (`DynFlags.hs` imports `Foreign (Ptr)` only `#if defined(GHCI)`, while
   `SHARED_GLOBAL_VAR` needs it from stage 2), so **from 8.8 on the chain
   builds GHCi and SMP**, the configuration everyone else builds; a NOSMP
   threaded RTS rejects `-N` and `-qg`, and Hadrian links itself with
-  `-with-rtsopts=-I0 -qg`. 6.2.2 to 8.4.4 keep both off: they only compile
+  `-with-rtsopts=-I0 -qg`. 6.2.2 to 8.0.2 keep both off: they only compile
   the next version. Rejected: a one-line patch moving the import, which would
   make the chain's 8.8 a configuration nobody else has.
-- **9.0.2, 9.4.8**: the make build links `rts/StgCRunAsm.S` on every
+- **9.4.8**: the make build links `rts/StgCRunAsm.S` on every
   architecture, and on x86-64 it is an object with no `.note.GNU-stack`.
-  `ghc90/StgCRunAsm-only-when-needed.patch` is Guix's copy of upstream
+  `ghc94/StgCRunAsm-only-when-needed.patch` is Guix's copy of upstream
   d61f7428; the copy on GitLab joins its `$(findstring …)` with spaces and is
   a no-op. The install check asserts `StgCRunAsm.o` absent from
   `libHSrts.a`.
-- **9.0 to 9.14** record a GMP library directory only when configure is
+- **9.4 to 9.14** record a GMP library directory only when configure is
   given `--with-gmp-libraries`, and without one a compiler cannot link a
   program outside Nix; configure gets `--with-gmp-includes/-libraries`, and
   the install check asserts the directory (D54 for where 9.14 records it).
@@ -556,17 +557,15 @@ of the fixes is about the boot compiler.
   and Guix build 9.4 with make too.
 - **9.4 to 9.14** declare `build-tool-depends` on happy and alex, which the
   chain builds and runs (D55).
-- **9.8.4** has `hp2ps`'s `extern void *realloc();`, which C23 reads as a
-  function of no arguments: `ghc98/hp2ps-C-gnu17.patch`, upstream's fix from
-  9.10.
 
-**Hadrian from 9.8.4, by `bootstrap.py`.** 9.8.4's Hadrian has 18 Hackage
-dependencies, ordinarily built by cabal-install. GHC ships
-`hadrian/bootstrap/bootstrap.py` for packagers: given a bare GHC and a
-bootstrap plan (each dependency's version, revision and sha256), it builds
-each dependency with its `Setup.hs` into a private package database, then
-Hadrian. The chain uses it, as Guix does. The plan is copied from the
-tarball verbatim and read with `builtins.fromJSON`; Nix fetches the tarballs
+**Hadrian from 9.12.4, by `bootstrap.py`.** 9.12.4's Hadrian, with a 9.4.8
+boot compiler, has 25 Hackage dependencies, ordinarily built by
+cabal-install. GHC ships `hadrian/bootstrap/bootstrap.py` for packagers:
+given a bare GHC and a bootstrap plan (each dependency's version, revision
+and sha256), it builds each dependency with its `Setup.hs` into a private
+package database, then Hadrian. The chain uses it, as Guix does. 9.14.1's
+plan is copied from the tarball verbatim, 9.12.4's is made for a 9.4.8 boot
+(D61); both are read with `builtins.fromJSON`; Nix fetches the tarballs
 and revised `.cabal` files with the plan's hashes, so the build needs no
 network. The plan's boot-library versions are rewritten to what the boot
 compiler has (`ghc-pkg field pkg version`). Flavour: `default` with
@@ -576,17 +575,17 @@ binary distribution and installs it.
 
 ---
 
-## D54 — One Hadrian derivation for 9.8.4, 9.12.4 and 9.14.1
+## D54 — One Hadrian derivation for 9.12.4 and 9.14.1
 
 `common/hadrian-ghc.nix` takes the version, tarball hash, boot compiler,
-happy and alex, plan and patches as parameters; `ghc98`, `ghc912` and
-`ghc914` are calls of it.
+happy and alex, plan and patches as parameters; `ghc912` and `ghc914` are
+calls of it.
 
-**9.12.4 is on the ladder** because configure's floor for 9.14.1 (`9.6`) is
+**9.12.4 is in the chain** because configure's floor for 9.14.1 (`9.6`) is
 stale: 9.14's Hadrian no longer builds ghc-heap at stage 0, and its ghci
 wants the boot compiler's `ghc-internal`, which exists from 9.10. A 9.8 boot
-fails configuring ghci. 9.12.4 is the newest release a 9.8 can build, and
-9.14.1 builds from it.
+fails configuring ghci, and so would 9.4.8. 9.12.4 is the newest release
+9.4.8 can build (D61), and 9.14.1 builds from it.
 
 **What 9.14.1 needs with a 9.12.4 boot.** 9.14.1's `GHCi/Message.hs`
 defines `Binary HalfWord` only `#if MIN_VERSION_ghc_internal(9,1400,0)`,
@@ -598,9 +597,9 @@ shim over `ghc-internal`, which records the GMP directory, so the install
 check looks there (`gmpPackage`).
 
 None of the patches nixpkgs applies to 9.12.4 and 9.14.1 is for x86-64
-Linux with glibc. The host fixes for the Hadrian builds are the hp2ps patch
-(9.8 only) and the HalfWord guard (9.14.1 only); everything else is the
-tarballs' own build systems, driven as their packagers drive them. When
+Linux with glibc. Besides D61's boot-compiler patches for 9.12.4, the one fix
+for the Hadrian builds is the HalfWord guard (9.14.1 only); everything else
+is the tarballs' own build systems, driven as their packagers drive them. When
 9.14.2 is released, its source should be checked for the branch's guard and
 the patch dropped.
 
@@ -614,8 +613,7 @@ the patch dropped.
   MicroHs's `generated/*.c` (D1), cpphs (from source), happy 1.16 and
   1.20.1.1, GHC 6.6's seven generated modules, 7.4.2's `ghc-pwd`. Prebuilt
   objects that a build does not use are deleted in `postUnpack` (7.4.2's
-  `utils/ghc-pwd/dist-boot`, 9.0.2's containers `dist-install` and
-  `utils/hsc2hs/test.o`), so "not used" is enforced.
+  `utils/ghc-pwd/dist-boot`), so "not used" is enforced.
 - Seeds, each discharged: happy's (D7), the `Scan.hs` of alex 2.1.0 and
   3.2.7.4 (fixed points, and diverse double compilation, D57).
 - Used as shipped: 6.2.2's `Lexer.hs` (D46, its DFA checked by D57); the
@@ -636,7 +634,7 @@ regenerate everything. `common/cmp-regenerated.sh` compares each
 regenerated module with the shipped one (through `ghc66/cmp-generated.sh`,
 which ignores LINE pragmas and raw cpp line markers): a difference fails the
 build when the happy on PATH is the version named in the shipped file's
-header (8.0.2 by 1.19.5, 9.0.2 by 1.19.12, 9.8.4 to 9.14.1 by 1.20.1.1), and
+header (8.0.2 by 1.19.5, 9.12.4 and 9.14.1 by 1.20.1.1), and
 is reported otherwise and for alex output. The build does not depend on
 the shipped file; agreement is evidence on top.
 
@@ -648,10 +646,9 @@ uses:
 | 6.10.4 | >= 1.15 | >= 2.1.0 | 6.6's happy 1.16 and alex 2.1.0 |
 | 6.12.3, 7.4.2 | >= 1.16 | >= 2.1.0 | the same |
 | 7.8.4 | >= 1.19 | >= 3.1.0 | 7.4.2's happy 1.19.5 and alex 3.2.7.4 |
-| 8.0.2, 8.4.4 | >= 1.19.4 | >= 3.1.0 | the same |
+| 8.0.2 | >= 1.19.4 | >= 3.1.0 | the same |
 | 8.8.4 | >= 1.19.4 | >= 3.1.7 | the same |
-| 9.0.2 | >= 1.19.10, < 1.20 | >= 3.1.7 | 8.8.4's happy 1.19.12, 7.4.2's alex |
-| 9.4.8 to 9.14.1 | 1.20.x (9.14: or 2.0.2 to 2.1) | >= 3.2.6, < 4 | 9.0.2's happy 1.20.1.1, 7.4.2's alex |
+| 9.4.8 to 9.14.1 | 1.20.x (9.14: or 2.0.2 to 2.1) | >= 3.2.6, < 4 | 8.8.4's happy 1.20.1.1, 7.4.2's alex |
 
 Each happy is built like `ghc94/happy120.nix`: the tarball's parsers set
 aside, generation 1 from the grammars by the mhs-built happy 1.19.5, its
@@ -665,16 +662,8 @@ point. Specifics:
   file name (the bug `ghc66/cpp-template.sh` fixes for 1.16), so the
   derivation redoes that step with the fixed one. Its parsers match the
   shipped ones, written by 1.19.4, modulo `import Control.Monad (ap)`.
-- **happy 1.19.12 by 8.8.4** (`ghc88/happy11912.nix`). 1.19.6 and later
-  want an mtl that 7.4.2 does not have. 1.19.12's tarball has neither
-  grammars nor template sources, so those come from the 1.19.12 tag. Its
-  templates are cpphs output (`gen-happy-sdist`): the chain's cpphs, run as
-  `cpphs --linepragma -D<flag>… templates/<src>`, reproduces all thirteen
-  byte for byte, and the check is `cmp`. The shipped parsers carry
-  1.19.10's template, which gcc preprocessed, so generation 1 also writes
-  both parsers with `--template` set to a gcc-made template (from
-  `ghc66/cpp-template.sh` and 8.8.4) for the comparison; the installed happy
-  keeps 1.19.12's own templates.
+- **happy 1.20.1.1 by 8.8.4** (`ghc94/happy120.nix`). 1.19.6 and later
+  want an mtl that 7.4.2 does not have.
 - **One alex, 3.2.7.4 by 7.4.2** (`ghc74/alex327.nix`), for 7.8.4 to
   9.14.1. alex 3.1.x depends on QuickCheck, which 7.4.2 does not have; 3.2.4
   dropped it. 3.2.7.4's `-g` output compiles under 7.4.2, and its templates
@@ -843,3 +832,41 @@ the fixes, and both `mhs/default.nix` and `mhs/bootstrap-seed.sh` apply them.
 Both touch only the runtime, so the C the compiler emits, and with it every
 fixed-point check, is unchanged. The patches go when the chain moves to a
 MicroHs release that has af5cb6ae and b8f17c8b.
+
+---
+
+## D61 — The chain skips 8.4.4, 9.0.2 and 9.8.4
+
+From 8.0 on, GHC's `configure` asks for one of the two previous major
+releases as the boot compiler. That is a policy about what upstream tests,
+not about what the source needs: most floor raises in GHC's history are that
+policy, with the cleanup of compatibility code that follows. 9.4's was
+raised for a `Lift` instance in the `bytestring` that only Hadrian builds at
+stage 0 (#21633), and 9.14 needs `ghc-internal` (D54). The chain lowers
+three floors where a few patches are enough:
+
+| GHC | `configure` asks for | built by | what the boot compiler lacks |
+|---|---|---|---|
+| 8.8.4 | 8.4 | 8.0.2 | base 4.10 and 4.11 and containers 0.5.9 (fallbacks, mostly 8.4.4's own); two 8.0 bugs: derived `Data` instances of one type constructor clash in a module, and #14396 (five patches, `ghc88/`) |
+| 9.4.8 | 9.0 | 8.8.4 | standalone kind signatures, `UnliftedNewtypes`, three primitives of ghc-prim 0.6 (three patches, `ghc94/`); make never builds `bytestring` at stage 0 |
+| 9.12.4 | 9.6 | 9.4.8 | a Hadrian bootstrap plan for a 9.4.8 boot (made by cabal-install); `liftA2` from the Prelude and `Data.Foldable1` (two patches, `ghc912/`) |
+
+The patches reach stage 2 too, so these compilers are not quite the
+releases' (each README says where they differ).
+
+**How each was checked.** A control: the same patched source built by the
+boot compiler `configure` asks for (8.4.4, 9.0.2, 9.8.4). The two installs
+have the same files; outside the recorded booter version, the output path,
+gcc's `-frandom-seed` in the debug information and, for 9.12.4, the order of
+the `ghc` program's code, 9.4.8's and 9.12.4's are byte for byte the same.
+8.8.4's interfaces are the same, but the native code in its libraries
+differs in local labels and block order. So the deciding test, for 8.8.4 and
+9.12.4: both installs compile the release's `containers` with `-O2` to
+identical object files. Each directory's README has the numbers.
+
+**Not skipped.** 9.12.4 stays: 9.14.1's stage 0 builds ghci against the
+boot compiler's `ghc-internal`, which 9.4.8 does not have (D54).
+
+What would change it: a later release whose source needs more than its boot
+floor states, or a skip that turns out to compile code differently, would
+bring the skipped release back.

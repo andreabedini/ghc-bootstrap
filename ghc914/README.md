@@ -19,7 +19,7 @@ nix-build -A ghc914
 ## Notes
 
 - **The real boot floor is 9.10, not 9.6.** 9.14.1's `configure.ac` still says
-  a 9.6 will do, and with a 9.8.4 Hadrian bootstraps and configure passes. Then
+  a 9.6 will do, and with a 9.8.4 boot, Hadrian bootstraps and configure passes. Then
   stage 0 fails configuring ghci. It wants `ghc-internal >= 9.1001.0` and
   `ghc-heap >= 9.10.1` from the boot compiler, and ghc-internal exists from
   9.10 on. The tarball's bootstrap plans are for 9.10 and 9.12 boots only.

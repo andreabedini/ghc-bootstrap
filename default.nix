@@ -21,28 +21,21 @@
 #                          the generators 7.8 on ask for: happy to 8.8, alex to 9.14)
 #   nix-build -A ghc78     GHC 7.8.4, configure and make with that 7.4.2 (ghc78/)
 #   nix-build -A ghc80     GHC 8.0.2, configure and make with that 7.8.4 (ghc80/)
-#   nix-build -A ghc84     GHC 8.4.4, configure and make with that 8.0.2 (ghc84/)
-#   nix-build -A ghc88     GHC 8.8.4, configure and make with that 8.4.4 (ghc88/: .happy11912, for 9.0)
-#   nix-build -A ghc90     GHC 9.0.2, configure and make with that 8.8.4 (ghc90/)
-#   nix-build -A ghc94     GHC 9.4.8, configure and make with that 9.0.2 (ghc94/: .happy120, for 9.4 on;
+#   nix-build -A ghc88     GHC 8.8.4, configure and make with that 8.0.2 (ghc88/)
+#   nix-build -A ghc94     GHC 9.4.8, configure and make with that 8.8.4 (ghc94/: .happy120, for 9.4 on;
 #                          9.4 keeps the make build system for a boot GHC < 9.1)
-#   nix-build -A ghc98     GHC 9.8.4, Hadrian (bootstrapped by bootstrap.py from a plan
-#                          with Nix-fetched sources, common/hadrian-ghc.nix) with that 9.4.8 (ghc98/)
-#   nix-build -A ghc912    GHC 9.12.4, Hadrian with that 9.8.4 (ghc912/)
+#   nix-build -A ghc912    GHC 9.12.4, Hadrian (bootstrapped by bootstrap.py from a plan
+#                          with Nix-fetched sources, common/hadrian-ghc.nix) with that 9.4.8 (ghc912/)
 #   nix-build -A ghc914    GHC 9.14.1, Hadrian with that 9.12.4 (ghc914/; configure says
 #                          a 9.6 would do, stage 0 needs 9.10's ghc-internal)
-#                          Each GHC is the newest release whose configure accepts the
-#                          one before as the bootstrapping compiler.
+#                          Up to 8.0.2 each GHC is the newest release whose configure
+#                          accepts the one before as the bootstrapping compiler; above
+#                          it the floor is lowered where a few patches let the one
+#                          before do (ghc88/, ghc94/, ghc912/).
 #
 #   nix-build -A ghc610mhs GHC 6.10.4's compiler compiled by mhs, with no 6.2.2 or 6.6: a
 #                          probe of a shorter chain, not part of this one (ghc610mhs/:
 #                          .mhs .tree .hc .ghcPrim)
-#   nix-build -A ghc94from88  GHC 9.4.8 built by 8.8.4, skipping 9.0.2: a probe of
-#                          a shorter chain (ghc94from88/: .happy120 .control)
-#   nix-build -A ghc88from80  GHC 8.8.4 built by 8.0.2, skipping 8.4.4: a probe of
-#                          a shorter chain (ghc88from80/: .control)
-#   nix-build -A ghc912from94 GHC 9.12.4 built by 9.4.8 with Hadrian, skipping 9.8.4:
-#                          a probe of a shorter chain (ghc912from94/: .control)
 #
 # The packages live in their own scope (lib.makeScope): inside it, callPackage
 # resolves hugs, mhs, cpphs, happy and ghc622 to these, not to nixpkgs'
@@ -69,14 +62,8 @@ pkgs.lib.makeScope pkgs.newScope (self: {
   ghc74 = self.callPackage ./ghc74 { };
   ghc78 = self.callPackage ./ghc78 { };
   ghc80 = self.callPackage ./ghc80 { };
-  ghc84 = self.callPackage ./ghc84 { };
   ghc88 = self.callPackage ./ghc88 { };
-  ghc90 = self.callPackage ./ghc90 { };
   ghc94 = self.callPackage ./ghc94 { };
-  ghc98 = self.callPackage ./ghc98 { };
   ghc912 = self.callPackage ./ghc912 { };
   ghc914 = self.callPackage ./ghc914 { };
-  ghc94from88 = self.callPackage ./ghc94from88 { };
-  ghc88from80 = self.callPackage ./ghc88from80 { };
-  ghc912from94 = self.callPackage ./ghc912from94 { };
 })

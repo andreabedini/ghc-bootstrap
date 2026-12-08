@@ -1,9 +1,9 @@
-# GHC 9.4.8 built by the chain's GHC 9.0.2, as one derivation: the installed
+# GHC 9.4.8 built by the chain's GHC 8.8.4, as one derivation: the installed
 # compiler (ghc.nix), with the happy its build demands reachable as an
 # attribute.
 #
-#   nix-build -A ghc94           GHC 9.4.8, configure and make with 9.0.2 (ghc.nix)
-#   nix-build -A ghc94.happy120  happy 1.20.1.1, compiled by 9.0.2; seedless, fixed point (happy120.nix)
+#   nix-build -A ghc94           GHC 9.4.8, configure and make with 8.8.4 (ghc.nix)
+#   nix-build -A ghc94.happy120  happy 1.20.1.1, compiled by 8.8.4; seedless, fixed point (happy120.nix)
 #
 # 9.4 to 9.14 regenerate their parsers and lexers with happy >= 1.20.0 and
 # alex >= 3.2.6, which their Cabal files also declare as build-tool-depends.

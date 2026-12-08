@@ -12,7 +12,7 @@
 #
 # The GHC grammars are the *.x.source files (6.6 and 6.10's genprimopcode
 # ship plain .x), run with `alex -g` as the GHC builds run them, and Cabal's
-# lexer where it is a plain .x (8.4.4 to 9.8.4), run with `alex --latin1
+# lexer where it is a plain .x (8.8.4 and 9.4.8), run with `alex --latin1
 # --ghc` as common/regen-parsers.sh runs it. A separate derivation, so that
 # alex210ddc and alexChain do not depend on the GHC chain.
 # Output: ref/ (the chain's alexes), ours/, report.txt.
@@ -27,11 +27,8 @@
 , ghc74
 , ghc78
 , ghc80
-, ghc84
 , ghc88
-, ghc90
 , ghc94
-, ghc98
 , ghc912
 , ghc914
 }:
@@ -57,11 +54,8 @@ let
       xs = ghcLexers ++ [ "utils/haddock/src/Haddock/Lex.x" ]; }
     { a = alex3; v = "7.8.4";  src = ghc78.src;  xs = ghcLexers; }
     { a = alex3; v = "8.0.2";  src = ghc80.src;  xs = ghcLexers; }
-    { a = alex3; v = "8.4.4";  src = ghc84.src;  xs = ghcLexers; cabal = "libraries/Cabal/boot/Lexer.x"; }
     { a = alex3; v = "8.8.4";  src = ghc88.src;  xs = ghcLexers; cabal = "libraries/Cabal/boot/Lexer.x"; }
-    { a = alex3; v = "9.0.2";  src = ghc90.src;  xs = ghcLexers9; cabal = "libraries/Cabal/boot/Lexer.x"; }
     { a = alex3; v = "9.4.8";  src = ghc94.src;  xs = ghcLexers9 ++ [ haddockLex ]; cabal = "libraries/Cabal/templates/Lexer.x"; }
-    { a = alex3; v = "9.8.4";  src = ghc98.src;  xs = ghcLexers9 ++ [ haddockLex ]; cabal = "libraries/Cabal/templates/Lexer.x"; }
     { a = alex3; v = "9.12.4"; src = ghc912.src; xs = ghcLexers9 ++ [ haddockLex stringLex cabalLex ]; }
     { a = alex3; v = "9.14.1"; src = ghc914.src; xs = ghcLexers9 ++ [ haddockLex stringLex cabalLex ]; }
   ];

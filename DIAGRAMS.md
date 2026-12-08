@@ -115,14 +115,16 @@ flowchart LR
 
 ## 6. The road past 6.2.2
 
-Every GHC below is built (`ghcNN/`, [DECISIONS.md](DECISIONS.md) [D52](DECISIONS.md#d52--622-builds-itself-with-its-own-build-system-every-ghc-before-80-gets-gmp-612)-[D54](DECISIONS.md#d54--one-hadrian-derivation-for-984-9124-and-9141)). The floor
+Every GHC below is built (`ghcNN/`, [DECISIONS.md](DECISIONS.md) [D52](DECISIONS.md#d52--622-builds-itself-with-its-own-build-system-every-ghc-before-80-gets-gmp-612)-[D54](DECISIONS.md#d54--one-hadrian-derivation-for-9124-and-9141), [D61](DECISIONS.md#d61--the-chain-skips-844-902-and-984)). The floor
 under each release is the minimum boot compiler its `configure.ac` accepts.
-It is configure's check only, and for 9.14.1 it is stale: its configure says 9.6, its stage-0 build needs 9.10's
-ghc-internal, so 9.12.4 is on the ladder.
+It is configure's check only. Three floors are lowered, with a few patches
+each, so that 8.4.4, 9.0.2 and 9.8.4 are skipped; for 9.14.1 the floor is
+stale the other way: its configure says 9.6, its stage-0 build needs 9.10's
+ghc-internal, so 9.12.4 is in the chain.
 
 ```mermaid
 flowchart LR
-    g622["6.2.2"] --> g66["6.6<br/>≥ 5.04"] --> g610["6.10.4<br/>≥ 6.4"] --> g612["6.12.3<br/>≥ 6.8"] --> g742["7.4.2<br/>≥ 6.12"] --> g784["7.8.4<br/>≥ 7.4"] --> g802["8.0.2<br/>≥ 7.8"] --> g844["8.4.4<br/>≥ 8.0"] --> g884["8.8.4<br/>≥ 8.4"] --> g902["9.0.2<br/>≥ 8.8"] --> g948["9.4.8<br/>≥ 9.0, make kept for a boot < 9.1"] --> g984["9.8.4<br/>≥ 9.4, Hadrian"] --> g9124["9.12.4<br/>≥ 9.6"] --> g9141["9.14.1<br/>configure: ≥ 9.6<br/>stage 0: ≥ 9.10"]
+    g622["6.2.2"] --> g66["6.6<br/>≥ 5.04"] --> g610["6.10.4<br/>≥ 6.4"] --> g612["6.12.3<br/>≥ 6.8"] --> g742["7.4.2<br/>≥ 6.12"] --> g784["7.8.4<br/>≥ 7.4"] --> g802["8.0.2<br/>≥ 7.8"] --> g884["8.8.4<br/>≥ 8.4, lowered to 8.0"] --> g948["9.4.8<br/>≥ 9.0, lowered to 8.8<br/>make kept for a boot < 9.1"] --> g9124["9.12.4<br/>≥ 9.6, lowered to 9.4<br/>Hadrian"] --> g9141["9.14.1<br/>configure: ≥ 9.6<br/>stage 0: ≥ 9.10"]
     subgraph g66parts["built by 6.2.2 for 6.6"]
         h116["happy 1.16<br/>seedless fixed point"] --> a210["alex 2.1.0<br/>Scan.hs by fixed point,<br/>checked from D57's<br/>hand-written scanner"]
     end

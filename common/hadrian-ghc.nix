@@ -1,6 +1,6 @@
 # A GHC built with Hadrian, GHC's own build system since the make build
-# system went away in 9.6, by the chain's previous GHC. Used by ghc98,
-# ghc912 and ghc914.
+# system went away in 9.6, by the chain's previous GHC. Used by ghc912
+# and ghc914.
 #
 # Hadrian is a Haskell program with Hackage dependencies (shake and its
 # friends). GHC ships hadrian/bootstrap/bootstrap.py to build it with a bare

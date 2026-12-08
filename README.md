@@ -87,16 +87,13 @@ flowchart LR
     g74["7.4.2"]
     g78["7.8.4<br/>last on GMP 6.1.2"]
     g80["8.0.2"]
-    g84["8.4.4"]
     g88["8.8.4<br/>GHCi + SMP from here"]
-    g90["9.0.2"]
     g94["9.4.8<br/>last with make"]
-    g98["9.8.4<br/>Hadrian from here"]
-    g912["9.12.4"]
+    g912["9.12.4<br/>Hadrian from here"]
     g914["9.14.1<br/>newest release"]
     host --> hugs --> mhs --> tools --> s1 --> libs --> s2 --> s3 --> s4 --> s5
     s5 -. "220/220 .hc byte-identical" .-> s4
-    s3 -->|"wrapped as boot;<br/>6.2.2's own make = ghc622"| g66 --> g610 --> g612 --> g74 --> g78 --> g80 --> g84 --> g88 --> g90 --> g94 --> g98 --> g912 --> g914
+    s3 -->|"wrapped as boot;<br/>6.2.2's own make = ghc622"| g66 --> g610 --> g612 --> g74 --> g78 --> g80 --> g88 --> g94 --> g912 --> g914
 ```
 
 Each link has its own directory, with the derivation, every file it reads, and
@@ -113,18 +110,23 @@ a README. The host toolchain is nixpkgs' gcc 15, glibc 2.42 and binutils 2.46.
 | [GHC 6.6](ghc66/README.md) | 6.2.2 | make | parsers regenerated with happy 1.16 and alex 2.1.0 built by 6.2.2 |
 | [GHC 6.10.4](ghc610/README.md), [6.12.3](ghc612/README.md) | 6.6, 6.10.4 | make | plain `ar` for libffi; `__GNUC__ > 4` blocks in `Rts.h`; registerised with NCG from 6.12 |
 | [GHC 7.4.2](ghc74/README.md), [7.8.4](ghc78/README.md) | 6.12.3, 7.4.2 | make | `-std=gnu89 -fpermissive -fwrapv`; `DYNAMIC_* = NO`; happy 1.19.5 and alex 3.2.7.4 built by 7.4.2 |
-| [GHC 8.0.2](ghc80/README.md), [8.4.4](ghc84/README.md) | 7.8.4, 8.0.2 | make -j | `-std=gnu11`; `CC=gcc` (8.4); the host's GMP from here |
-| [GHC 8.8.4](ghc88/README.md), [9.0.2](ghc90/README.md) | 8.4.4, 8.8.4 | make -j | `GHC=`; GHCi and SMP; StgCRunAsm patch and `--with-gmp-*` (9.0) |
-| [GHC 9.4.8](ghc94/README.md) | 9.0.2 | make -j (9.4 keeps make for a boot < 9.1) | happy 1.20.1.1 built by 9.0.2 for `build-tool-depends`; python3 |
-| [GHC 9.8.4](ghc98/README.md) | 9.4.8 | Hadrian, bootstrapped by `bootstrap.py` from a plan with Nix-fetched sources | hp2ps C23 patch (upstream, in 9.10) |
-| [GHC 9.12.4](ghc912/README.md) | 9.8.4 | Hadrian | nothing beyond the plan |
+| [GHC 8.0.2](ghc80/README.md) | 7.8.4 | make -j | `-std=gnu11`; the host's GMP from here |
+| [GHC 8.8.4](ghc88/README.md) | 8.0.2 (its configure says 8.4) | make -j | `CC=gcc`, `GHC=`; GHCi and SMP; five patches for what 8.0.2 lacks |
+| [GHC 9.4.8](ghc94/README.md) | 8.8.4 (its configure says 9.0) | make -j (9.4 keeps make for a boot < 9.1) | happy 1.20.1.1 built by 8.8.4 for `build-tool-depends`; python3; StgCRunAsm patch and `--with-gmp-*`; three patches for what 8.8.4 lacks |
+| [GHC 9.12.4](ghc912/README.md) | 9.4.8 (its configure says 9.6) | Hadrian, bootstrapped by `bootstrap.py` from a plan with Nix-fetched sources | a bootstrap plan for 9.4.8; two patches for what 9.4.8 lacks |
 | [GHC 9.14.1](ghc914/README.md) | 9.12.4 (its configure says 9.6, stage 0 needs 9.10) | Hadrian | the ghc-9.14 branch's `Binary HalfWord` guard |
 
-Each GHC is the newest release that accepts the previous one as its boot
-compiler. Each one passes an install check: 6.2.2 compiles and runs
+Up to 8.0.2, each GHC is the newest release that accepts the previous one as
+its boot compiler. Above it, the floors in `configure` follow GHC's rule of
+building with the two previous major releases rather than what the source
+needs, so the chain lowers them where a few patches let the older compiler do
+([D61](DECISIONS.md#d61--the-chain-skips-844-902-and-984)). Each patched
+compiler was compared with one built from the same source by the boot
+compiler `configure` asks for, and the two compile the same code. Each GHC
+passes an install check: 6.2.2 compiles and runs
 `ghc622/test/Hello.hs`, 6.6 `ghc66/test/T2.hs`, every later GHC
 `common/test/T3.hs`, and 6.2.2 to 8.0.2 also `common/test/GmpZero.hs`
-([D52](DECISIONS.md#d52--622-builds-itself-with-its-own-build-system-every-ghc-before-80-gets-gmp-612)-[D54](DECISIONS.md#d54--one-hadrian-derivation-for-984-9124-and-9141)). From 8.8 on the compilers have the standard
+([D52](DECISIONS.md#d52--622-builds-itself-with-its-own-build-system-every-ghc-before-80-gets-gmp-612)-[D54](DECISIONS.md#d54--one-hadrian-derivation-for-9124-and-9141)). From 8.8 on the compilers have the standard
 configuration: registerised, native code generator, GHCi, SMP, static
 libraries. A `-threaded` program they compile links outside Nix and runs with
 `-N`.
@@ -187,7 +189,7 @@ MicroHs play that role here, by way of GHC 6.2.2. This is the full list of what 
     [D57](DECISIONS.md#d57--alexs-own-lexer-by-diverse-double-compilation-from-a-hand-written-scanner)).
     The alex 3.5.2.0 in 9.12.4's Hadrian bootstrap plan is built from its
     shipped `Scan.hs` without any of these checks.
-  - **happy 1.16, 1.19.5, 1.19.12 and 1.20.1.1**, built by the GHCs that need
+  - **happy 1.16, 1.19.5 and 1.20.1.1**, built by the GHCs that need
     them, have their parsers regenerated from the grammars by the chain's
     happy, compared with the shipped ones, and taken to a fixed point.
   - **GHC 6.2.2's `parser/Lexer.hs`, used as shipped, checked.** It is alex
@@ -202,17 +204,16 @@ MicroHs play that role here, by way of GHC 6.2.2. This is the full list of what 
     tarballs ship every happy and alex output the build needs. From 6.10 on,
     `common/regen-parsers.sh` gives the grammars their names back, so the
     tarball's own rules regenerate them with a happy and alex from the chain.
-    Cabal's lexer (8.4 to 9.8) is regenerated the same way, and
+    Cabal's lexer (8.8.4 and 9.4.8) is regenerated the same way, and
     `common/cmp-regenerated.sh` compares each result with the shipped file.
 - **A C toolchain**: gcc, binutils, glibc, and the system GMP, which is linked
   into every program.
-- **Nothing pre-built from a tarball.** Two source tarballs carry build
-  products: 7.4.2's `utils/ghc-pwd/dist-boot` and 9.0.2's
-  `libraries/containers/.../dist-install`. Neither is used, and both
-  derivations delete them before anything runs.
+- **Nothing pre-built from a tarball.** One source tarball carries build
+  products: 7.4.2's `utils/ghc-pwd/dist-boot`. It is not used, and the
+  derivation deletes it before anything runs.
 - **`configure` scripts as the tarballs ship them.** Every `configure` the
   chain runs (GHC's, its libraries', GMP's, Hugs's) is autoconf output, run as
-  shipped. The Hadrian builds (9.8.4 on) regenerate the libraries' ones, as Hadrian does.
+  shipped. The Hadrian builds (9.12.4 on) regenerate the libraries' ones, as Hadrian does.
   Guix and nixpkgs do the same, while Debian regenerates with
   `dh_autoreconf`. bootstrappable.org's best practices say nothing about it.
   Regenerating would mean taking each release's `configure.ac` and `m4/` from
@@ -239,7 +240,7 @@ MicroHs play that role here, by way of GHC 6.2.2. This is the full list of what 
 | [`ghc66/`](ghc66/README.md) ... [`ghc914/`](ghc914/README.md) | one directory per GHC release, each with its derivation and every file it reads |
 | [`common/`](common/README.md) | what several links share: the ghc-on-mhs shims, the parser regeneration, the Hadrian build, the test programs |
 | [`build/`](build/README.md) | the 6.2.2 chain by hand, without Nix: a Makefile, its scripts and the tables they read |
-| [`DECISIONS.md`](DECISIONS.md) | the decisions that stand, [D1](DECISIONS.md#d1--the-seed-is-a-c-compiler-and-hugss-source-not-microhss-shipped-c)-[D60](DECISIONS.md#d60--two-runtime-fixes-from-microhss-master-on-01700); the history is in `git log` |
+| [`DECISIONS.md`](DECISIONS.md) | the decisions that stand, [D1](DECISIONS.md#d1--the-seed-is-a-c-compiler-and-hugss-source-not-microhss-shipped-c)-[D61](DECISIONS.md#d61--the-chain-skips-844-902-and-984); the history is in `git log` |
 | [`DIAGRAMS.md`](DIAGRAMS.md), `diagrams/` | the chain as six diagrams |
 | [`SOURCES.md`](SOURCES.md) | where every input comes from, with hashes |
 | `mise.toml` | sets `GHC_BOOTSTRAP_ROOT` for the scripts in `build/` |
@@ -255,14 +256,14 @@ are derived from that project and stay under its licence:
 
 | Upstream | Licence | Files here |
 |---|---|---|
-| GHC | the Glasgow Haskell Compiler License (BSD-style) | `ghc622/patches/`, `ghc622/rts/patches/`, `ghc622/hsc2hs/Main.hs.patch`, `ghc622/stage2/fixups/parser/Ctype.lhs.patch`, `ghc622/tools/genprimopcode-Main.hs.patch`, `ghc66/`, `ghc90/`, `ghc98/` and `ghc914/` `*.patch`; the Hadrian plans `plan-bootstrap-*.json` in `ghc98/`, `ghc912/` and `ghc914/` |
+| GHC | the Glasgow Haskell Compiler License (BSD-style) | `ghc622/patches/`, `ghc622/rts/patches/`, `ghc622/hsc2hs/Main.hs.patch`, `ghc622/stage2/fixups/parser/Ctype.lhs.patch`, `ghc622/tools/genprimopcode-Main.hs.patch`, `ghc66/`, `ghc88/`, `ghc94/`, `ghc912/` and `ghc914/` `*.patch`; the Hadrian plan `ghc914/plan-bootstrap-9_12_2.json` |
 | Hugs 98 | the Hugs 98 licence (BSD-style) | `hugs/patches/` |
 | happy | the Happy licence (BSD-style) | `happy/happy-seed/` (generated by happy from happy 1.19.5's grammars), `happy/ddc115/happy-1.15-mhs.patch` (Alexandre Tunstall's, from issue #2) |
 | alex | BSD 3-Clause | `ghc66/alex210ddc/alex-2.1.0-mhs.patch`, `ghc66/alexchain/alex-3.2.7.4-mhs.patch`; `ghc66/alex210ddc/Scan.hs`, which copies `Scan.x`'s Haskell parts |
 | cpphs | LGPL 2.1 (library), GPL 2 (program) | `cpphs/cpphs-1.20.9-mhs.patch` |
 | polyparse | LGPL 2.1 | `cpphs/polyparse-1.12-mhs.patch` |
 
-`ghc90/StgCRunAsm-only-when-needed.patch` and `ghc98/hp2ps-C-gnu17.patch` are
-upstream GHC changes by the authors named in their headers. The upstream
+`ghc94/StgCRunAsm-only-when-needed.patch` is an upstream GHC change by the
+authors named in its header. The upstream
 sources themselves are not in this repository; [`SOURCES.md`](SOURCES.md) says where each
 one comes from.

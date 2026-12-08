@@ -9,9 +9,9 @@
 #
 # 7.4.2 itself regenerates its parsers and lexers with 6.6's happy 1.16 and
 # alex 2.1.0 (common/regen-parsers.sh). The releases after it ask for more:
-# 7.8.4 for happy >= 1.19 and alex >= 3.1, 8.0.2 to 8.8.4 for happy >= 1.19.4
-# and alex >= 3.1.0 (3.1.7 from 8.8), 9.0.2 for the same, 9.4.8 and later
-# for alex >= 3.2.6. happy 1.19.5 is the newest happy 7.4.2's libraries can
+# 7.8.4 for happy >= 1.19 and alex >= 3.1, 8.0.2 and 8.8.4 for happy >= 1.19.4
+# and alex >= 3.1.0 (3.1.7 for 8.8), 9.4.8 and later for happy >= 1.20 and
+# alex >= 3.2.6. happy 1.19.5 is the newest happy 7.4.2's libraries can
 # build (1.19.6 and later want an mtl with Control.Monad.Except; the mtl
 # 1.1.1.1 of 7.4.2's tree, which its build keeps in-tree, is mtl.nix), and
 # it is the happy that made 8.0.2's shipped parsers; it serves 7.8.4 to
