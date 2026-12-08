@@ -1,0 +1,12 @@
+--- a/libraries/ghc-internal/src/GHC/Internal/TH/Syntax.hs
++++ b/libraries/ghc-internal/src/GHC/Internal/TH/Syntax.hs
+@@ -49,6 +49,9 @@
+ import Foreign.C.String
+ import Foreign.C.Types
+ import GHC.Types        (TYPE, RuntimeRep(..))
++#if !MIN_VERSION_base(4,18,0)
++import Control.Applicative (liftA2)
++#endif
+ #else
+ import GHC.Internal.Base hiding (Type, Module, sequence)
+ import GHC.Internal.Data.Data hiding (Fixity(..))

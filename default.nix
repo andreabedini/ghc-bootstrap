@@ -41,6 +41,8 @@
 #                          a shorter chain (ghc94from88/: .happy120 .control)
 #   nix-build -A ghc88from80  GHC 8.8.4 built by 8.0.2, skipping 8.4.4: a probe of
 #                          a shorter chain (ghc88from80/: .control)
+#   nix-build -A ghc912from94 GHC 9.12.4 built by 9.4.8 with Hadrian, skipping 9.8.4:
+#                          a probe of a shorter chain (ghc912from94/: .control)
 #
 # The packages live in their own scope (lib.makeScope): inside it, callPackage
 # resolves hugs, mhs, cpphs, happy and ghc622 to these, not to nixpkgs'
@@ -76,4 +78,5 @@ pkgs.lib.makeScope pkgs.newScope (self: {
   ghc914 = self.callPackage ./ghc914 { };
   ghc94from88 = self.callPackage ./ghc94from88 { };
   ghc88from80 = self.callPackage ./ghc88from80 { };
+  ghc912from94 = self.callPackage ./ghc912from94 { };
 })
