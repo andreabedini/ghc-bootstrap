@@ -1,0 +1,255 @@
+--- a/libraries/ghc-boot/GHC/PackageDb.hs
++++ b/libraries/ghc-boot/GHC/PackageDb.hs
+@@ -81,7 +81,9 @@
+ import System.IO
+ import System.IO.Error
+ import GHC.IO.Exception (IOErrorType(InappropriateType))
++#if MIN_VERSION_base(4,10,0)
+ import GHC.IO.Handle.Lock
++#endif
+ import System.Directory
+ 
+ 
+@@ -208,7 +210,12 @@
+   }
+ 
+ -- | Represents a lock of a package db.
+-newtype PackageDbLock = PackageDbLock Handle
++newtype PackageDbLock = PackageDbLock
++#if MIN_VERSION_base(4,10,0)
++  Handle
++#else
++  ()  -- no locking primitives available in base < 4.10
++#endif
+ 
+ -- | Acquire an exclusive lock related to package DB under given location.
+ lockPackageDb :: FilePath -> IO PackageDbLock
+@@ -216,6 +223,8 @@
+ -- | Release the lock related to package DB.
+ unlockPackageDb :: PackageDbLock -> IO ()
+ 
++#if MIN_VERSION_base(4,10,0)
++
+ -- | Acquire a lock of given type related to package DB under given location.
+ lockPackageDbWith :: LockMode -> FilePath -> IO PackageDbLock
+ lockPackageDbWith mode file = do
+@@ -263,6 +272,20 @@
+     hUnlock hnd
+     hClose hnd
+ 
++-- MIN_VERSION_base(4,10,0)
++#else
++
++data LockMode = SharedLock | ExclusiveLock
++
++lockPackageDbWith :: LockMode -> FilePath -> IO PackageDbLock
++lockPackageDbWith _mode _file = return $ PackageDbLock ()
++
++lockPackageDb _file = return $ PackageDbLock ()
++unlockPackageDb _lock = return ()
++
++-- MIN_VERSION_base(4,10,0)
++#endif
++
+ -- | Mode to open a package db in.
+ data DbMode = DbReadOnly | DbReadWrite
+ 
+--- a/libraries/ghc-heap/GHC/Exts/Heap.hs
++++ b/libraries/ghc-heap/GHC/Exts/Heap.hs
+@@ -68,10 +68,18 @@
+ class HasHeapRep (a :: TYPE rep) where
+     getClosureData :: a -> IO Closure
+ 
++#if MIN_VERSION_base(4,10,0)
+ instance HasHeapRep (a :: TYPE 'LiftedRep) where
++#else
++instance HasHeapRep (a :: TYPE 'PtrRepLifted) where
++#endif
+     getClosureData = getClosure
+ 
++#if MIN_VERSION_base(4,10,0)
+ instance HasHeapRep (a :: TYPE 'UnliftedRep) where
++#else
++instance HasHeapRep (a :: TYPE 'PtrRepUnlifted) where
++#endif
+     getClosureData x = getClosure (unsafeCoerce# x)
+ 
+ instance Int# ~ a => HasHeapRep (a :: TYPE 'IntRep) where
+--- a/libraries/ghci/GHCi/TH/Binary.hs
++++ b/libraries/ghci/GHCi/TH/Binary.hs
+@@ -1,3 +1,4 @@
++{-# LANGUAGE CPP #-}
+ {-# OPTIONS_GHC -fno-warn-orphans #-}
+ {-# LANGUAGE FlexibleInstances #-}
+ {-# LANGUAGE PolyKinds #-}
+@@ -13,6 +14,9 @@
+ import GHC.Serialized
+ import qualified Language.Haskell.TH        as TH
+ import qualified Language.Haskell.TH.Syntax as TH
++#if !MIN_VERSION_base(4,10,0)
++import Data.Typeable
++#endif
+ -- Put these in a separate module because they take ages to compile
+ 
+ instance Binary TH.Loc
+@@ -69,6 +73,19 @@
+ 
+ -- We need Binary TypeRep for serializing annotations
+ 
++-- Typeable and related instances live in binary since GHC 8.2
++#if !MIN_VERSION_base(4,10,0)
++instance Binary TyCon where
++    put tc = put (tyConPackage tc) >> put (tyConModule tc) >> put (tyConName tc)
++    get = mkTyCon3 <$> get <*> get <*> get
++
++instance Binary TypeRep where
++    put type_rep = put (splitTyConApp type_rep)
++    get = do
++        (ty_con, child_type_reps) <- get
++        return (mkTyConApp ty_con child_type_reps)
++#endif
++
+ instance Binary Serialized where
+     put (Serialized tyrep wds) = put tyrep >> put (B.pack wds)
+     get = Serialized <$> get <*> (B.unpack <$> get)
+--- a/compiler/utils/Binary.hs
++++ b/compiler/utils/Binary.hs
+@@ -79,10 +79,14 @@
+ import Data.IORef
+ import Data.Char                ( ord, chr )
+ import Data.Time
++#if MIN_VERSION_base(4,10,0)
+ import Type.Reflection
+ import Type.Reflection.Unsafe
+ import Data.Kind (Type)
+ import GHC.Exts (TYPE, RuntimeRep(..), VecCount(..), VecElem(..))
++#else
++import Data.Typeable
++#endif
+ import Control.Monad            ( when )
+ import System.IO as IO
+ import System.IO.Unsafe         ( unsafeInterleaveIO )
+@@ -615,6 +619,7 @@
+ -- -----------------------------------------------------------------------------
+ -- Instances for Data.Typeable stuff
+ 
++#if MIN_VERSION_base(4,10,0)
+ instance Binary TyCon where
+     put_ bh tc = do
+         put_ bh (tyConPackage tc)
+@@ -787,6 +792,25 @@
+ instance Binary SomeTypeRep where
+     put_ bh (SomeTypeRep rep) = putTypeRep bh rep
+     get = getSomeTypeRep
++#else
++instance Binary TyCon where
++    put_ bh tc = do
++        put_ bh (tyConPackage tc)
++        put_ bh (tyConModule tc)
++        put_ bh (tyConName tc)
++    get bh =
++        mkTyCon3 <$> get bh <*> get bh <*> get bh
++
++instance Binary TypeRep where
++    put_ bh type_rep = do
++        let (ty_con, child_type_reps) = splitTyConApp type_rep
++        put_ bh ty_con
++        put_ bh child_type_reps
++    get bh = do
++        ty_con <- get bh
++        child_type_reps <- get bh
++        return (mkTyConApp ty_con child_type_reps)
++#endif
+ 
+ -- -----------------------------------------------------------------------------
+ -- Lazy reading/writing
+--- a/compiler/utils/GhcPrelude.hs
++++ b/compiler/utils/GhcPrelude.hs
+@@ -12,7 +12,12 @@
+ -- clashing with the (Outputable.<>) operator which is heavily used
+ -- through GHC's code-base.
+ 
++#if MIN_VERSION_base(4,11,0)
+ import Prelude as X hiding ((<>))
++#else
++import Prelude as X
++import Data.Semigroup as X (Semigroup)
++#endif
+ import Data.Foldable as X (foldl')
+ 
+ {-
+--- a/compiler/utils/StringBuffer.hs
++++ b/compiler/utils/StringBuffer.hs
+@@ -64,6 +64,13 @@
+ import GHC.Exts
+ 
+ import Foreign
++#if !MIN_VERSION_base(4,10,0)
++import GHC.ForeignPtr ( ForeignPtr(..) )
++
++-- base 4.10 (GHC 8.2) has this in GHC.ForeignPtr
++plusForeignPtr :: ForeignPtr a -> Int -> ForeignPtr b
++plusForeignPtr (ForeignPtr addr c) (I# d) = ForeignPtr (plusAddr# addr d) c
++#endif
+ 
+ -- -----------------------------------------------------------------------------
+ -- The StringBuffer type
+--- a/compiler/utils/UniqFM.hs
++++ b/compiler/utils/UniqFM.hs
+@@ -20,6 +20,7 @@
+ of arguments of combining function.
+ -}
+ 
++{-# LANGUAGE CPP #-}
+ {-# LANGUAGE DeriveDataTypeable #-}
+ {-# LANGUAGE GeneralizedNewtypeDeriving #-}
+ {-# OPTIONS_GHC -Wall #-}
+@@ -338,7 +339,12 @@
+ 
+ -- Determines whether two 'UniqFM's contain the same keys.
+ equalKeysUFM :: UniqFM a -> UniqFM b -> Bool
++#if MIN_VERSION_containers(0,5,9)
+ equalKeysUFM (UFM m1) (UFM m2) = liftEq (\_ _ -> True) m1 m2
++#else
++-- containers 0.5.9 (GHC 8.2) has Eq1 IntMap
++equalKeysUFM (UFM m1) (UFM m2) = M.keys m1 == M.keys m2
++#endif
+ 
+ -- Instances
+ 
+--- a/compiler/utils/UniqDFM.hs
++++ b/compiler/utils/UniqDFM.hs
+@@ -14,6 +14,7 @@
+ is not deterministic.
+ -}
+ 
++{-# LANGUAGE CPP #-}
+ {-# LANGUAGE DeriveDataTypeable #-}
+ {-# LANGUAGE DeriveFunctor #-}
+ {-# LANGUAGE FlexibleContexts #-}
+@@ -292,7 +293,12 @@
+ 
+ -- Determines whether two 'UniqDFM's contain the same keys.
+ equalKeysUDFM :: UniqDFM a -> UniqDFM b -> Bool
++#if MIN_VERSION_containers(0,5,9)
+ equalKeysUDFM (UDFM m1 _) (UDFM m2 _) = liftEq (\_ _ -> True) m1 m2
++#else
++-- containers 0.5.9 (GHC 8.2) has Eq1 IntMap
++equalKeysUDFM (UDFM m1 _) (UDFM m2 _) = M.keys m1 == M.keys m2
++#endif
+ 
+ isNullUDFM :: UniqDFM elt -> Bool
+ isNullUDFM (UDFM m _) = M.null m
+--- a/compiler/parser/RdrHsSyn.hs
++++ b/compiler/parser/RdrHsSyn.hs
+@@ -118,7 +118,9 @@
+ import Control.Monad
+ import Text.ParserCombinators.ReadP as ReadP
+ import Data.Char
+-import qualified Data.Monoid as Monoid
++-- Data.Monoid's (<>) is Semigroup's only from base 4.11; Data.Semigroup's
++-- is on every base, and Either has a Semigroup instance but no Monoid one
++import qualified Data.Semigroup as Monoid
+ import Data.Data       ( dataTypeOf, fromConstr, dataTypeConstrs )
+ 
+ #include "HsVersions.h"

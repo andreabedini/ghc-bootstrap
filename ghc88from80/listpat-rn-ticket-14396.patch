@@ -1,0 +1,26 @@
+--- a/compiler/hsSyn/HsPat.hs
++++ b/compiler/hsSyn/HsPat.hs
+@@ -295,7 +295,8 @@
+ -- compiler, as it triggers https://ghc.haskell.org/trac/ghc/ticket/14396 for
+ -- `SyntaxExpr`
+ type instance XListPat GhcPs = NoExt
+-type instance XListPat GhcRn = Maybe (SyntaxExpr GhcRn)
++-- XListPat GhcRn is in HsExpr, next to SyntaxExpr: here, through the
++-- hs-boot file, it triggers #14396 in GHC 8.0.
+ type instance XListPat GhcTc = ListPatTc
+ 
+ type instance XTuplePat GhcPs = NoExt
+--- a/compiler/hsSyn/HsExpr.hs
++++ b/compiler/hsSyn/HsExpr.hs
+@@ -107,6 +107,11 @@
+                                , syn_arg_wraps :: [HsWrapper]
+                                , syn_res_wrap  :: HsWrapper }
+ 
++-- Here and not in HsPat, with the other XListPat instances: there it refers
++-- to SyntaxExpr through HsExpr's hs-boot file, which triggers #14396 in
++-- GHC 8.0.
++type instance XListPat GhcRn = Maybe (SyntaxExpr GhcRn)
++
+ -- | This is used for rebindable-syntax pieces that are too polymorphic
+ -- for tcSyntaxOp (trS_fmap and the mzip in ParStmt)
+ noExpr :: HsExpr (GhcPass p)

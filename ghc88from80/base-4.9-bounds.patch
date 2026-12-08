@@ -1,0 +1,22 @@
+--- a/libraries/template-haskell/template-haskell.cabal
++++ b/libraries/template-haskell/template-haskell.cabal
+@@ -51,7 +51,7 @@
+         Language.Haskell.TH.Lib.Map
+ 
+     build-depends:
+-        base        >= 4.11 && < 4.14,
++        base        >= 4.9 && < 4.14,
+         ghc-boot-th == 8.8.*,
+         pretty      == 1.1.*
+ 
+--- a/compiler/ghc.cabal.in
++++ b/compiler/ghc.cabal.in
+@@ -59,7 +59,7 @@
+     Default-Language: Haskell2010
+     Exposed: False
+ 
+-    Build-Depends: base       >= 4.11 && < 4.14,
++    Build-Depends: base       >= 4.9 && < 4.14,
+                    deepseq    >= 1.4 && < 1.5,
+                    directory  >= 1   && < 1.4,
+                    process    >= 1   && < 1.7,

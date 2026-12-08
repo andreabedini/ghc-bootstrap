@@ -1,0 +1,18 @@
+--- a/libraries/Cabal/Cabal/Distribution/Compat/FilePath.hs
++++ b/libraries/Cabal/Cabal/Distribution/Compat/FilePath.hs
+@@ -8,7 +8,15 @@
+ ) where
+ 
+ import Data.List ( isSuffixOf, stripPrefix )
++#if MIN_VERSION_filepath(1,4,2)
+ import System.FilePath
++#else
++-- ghc-cabal's bootstrap compiles the in-tree filepath (-ilibraries/filepath)
++-- with MIN_VERSION_filepath taken from the boot compiler's filepath (-package
++-- filepath): the module in scope may export isExtensionOf even when the
++-- macro says it does not.
++import System.FilePath hiding (isExtensionOf)
++#endif
+ 
+ #if !MIN_VERSION_filepath(1,4,2)
+ isExtensionOf :: String -> FilePath -> Bool
